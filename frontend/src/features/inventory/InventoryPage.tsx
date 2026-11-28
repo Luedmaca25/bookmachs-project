@@ -1111,7 +1111,7 @@ export const InventoryPage: React.FC = () => {
                             <i className="fa-solid fa-lock"></i>
                           </div>
                           <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                            Desbloquear con Match Pass
+                            Activar con Match Pass
                           </span>
                         </div>
                       )}
