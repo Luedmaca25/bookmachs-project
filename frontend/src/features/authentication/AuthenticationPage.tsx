@@ -530,7 +530,10 @@ export const AuthenticationPage: React.FC = () => {
               {user.isPremium ? (
                 <>
                   <div className="profile-plan-title-premium">
-                    <span><i className="fa-solid fa-crown icon-gold"></i> Suscripción Premium Activa</span>
+                    <span>
+                      <i className={`fa-solid ${user.subscriptionPlan === 'PremiumPro' ? 'fa-gem' : 'fa-crown'} icon-gold`}></i>{' '}
+                      {user.subscriptionPlan === 'PremiumPro' ? 'Suscripción Premium Pro Activa' : 'Suscripción Premium Activa'}
+                    </span>
                   </div>
 
                   {user.isSubscriptionCancelled ? (
@@ -539,13 +542,16 @@ export const AuthenticationPage: React.FC = () => {
                     </div>
                   ) : (
                     <div className="profile-premium-badge">
-                      <i className="fa-solid fa-gem"></i> Beneficios Exclusivos
+                      <i className={`fa-solid ${user.subscriptionPlan === 'PremiumPro' ? 'fa-gem' : 'fa-gem'}`}></i>{' '}
+                      {user.subscriptionPlan === 'PremiumPro' ? 'Membresía Pro' : 'Beneficios Exclusivos'}
                     </div>
                   )}
 
                   <p className="profile-plan-desc">
                     {user.isSubscriptionCancelled && user.subscriptionEndDate
-                      ? `Tienes acceso a todos tus beneficios Premium hasta el ${new Date(user.subscriptionEndDate).toLocaleDateString('es-CL')}.`
+                      ? `Tienes acceso a todos tus beneficios ${user.subscriptionPlan === 'PremiumPro' ? 'Premium Pro' : 'Premium'} hasta el ${new Date(user.subscriptionEndDate).toLocaleDateString('es-CL')}.`
+                      : user.subscriptionPlan === 'PremiumPro'
+                      ? '¡Cuentas con acceso total a todas las ventajas de Intercambialibros y 3 tarifas de intercambio incluidas cada mes!'
                       : '¡Cuentas con acceso total a todas las ventajas de la comunidad Intercambialibros!'}
                   </p>
 
@@ -556,9 +562,20 @@ export const AuthenticationPage: React.FC = () => {
                       <i className="fa-solid fa-circle-check"></i>
                       <span><strong>Swipes ilimitados</strong> todos los días sin restricciones de cuota</span>
                     </li>
-                    <li className="profile-premium-benefit-item">
-                      <i className="fa-solid fa-circle-check"></i>
-                      <span><strong>Hasta 5 intercambios</strong> de libros al mes</span>
+                    <li className="profile-premium-benefit-item" style={user.subscriptionPlan === 'PremiumPro' ? { background: 'rgba(16, 185, 129, 0.1)', padding: '6px 10px', borderRadius: '8px' } : {}}>
+                      <i className="fa-solid fa-circle-check" style={user.subscriptionPlan === 'PremiumPro' ? { color: '#10b981' } : {}}></i>
+                      <span>
+                        <strong>Hasta 5 intercambios</strong> de libros al mes
+                        {user.subscriptionPlan === 'PremiumPro' ? (
+                          <span style={{ color: '#059669', display: 'block', fontWeight: 600 }}>
+                            ✨ ¡Fee de 3 intercambios incluido en tu ciclo mensual!
+                          </span>
+                        ) : (
+                          <span style={{ color: 'var(--text-secondary)', display: 'block', fontSize: '0.82rem' }}>
+                            (Tarifa de cada intercambio abonada por separado)
+                          </span>
+                        )}
+                      </span>
                     </li>
                     <li className="profile-premium-benefit-item">
                       <i className="fa-solid fa-circle-check"></i>
@@ -579,10 +596,6 @@ export const AuthenticationPage: React.FC = () => {
                     <li className="profile-premium-benefit-item">
                       <i className="fa-solid fa-circle-check"></i>
                       <span><strong>Rebobinar / Deshacer swipe</strong> para recuperar libros deslizados por error</span>
-                    </li>
-                    <li className="profile-premium-benefit-item">
-                      <i className="fa-solid fa-circle-check"></i>
-                      <span><strong>Soporte prioritario 24/7</strong> y mediación preferencial en entregas</span>
                     </li>
                   </ul>
 

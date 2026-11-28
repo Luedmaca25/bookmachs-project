@@ -78,6 +78,7 @@ public class SettingsService : ISettingsService
         settings.MonthlyMatchLimitPremium = updateDto.MonthlyMatchLimitPremium;
         settings.BasicPlanPriceUsd = updateDto.BasicPlanPriceUsd;
         settings.PremiumPlanPriceUsd = updateDto.PremiumPlanPriceUsd;
+        settings.PremiumProPlanPriceUsd = updateDto.PremiumProPlanPriceUsd > 0 ? updateDto.PremiumProPlanPriceUsd : 14990.0m;
         settings.SearchKeywordsLimitPremium = updateDto.SearchKeywordsLimitPremium > 0 ? updateDto.SearchKeywordsLimitPremium : 10;
         settings.CatalogSearchLimitPremium = updateDto.CatalogSearchLimitPremium > 0 ? updateDto.CatalogSearchLimitPremium : 10;
         settings.FeePercentage = updateDto.FeePercentage;
@@ -267,6 +268,7 @@ public class SettingsService : ISettingsService
             MonthlyMatchLimitPremium = g.MonthlyMatchLimitPremium,
             BasicPlanPriceUsd = g.BasicPlanPriceUsd,
             PremiumPlanPriceUsd = g.PremiumPlanPriceUsd,
+            PremiumProPlanPriceUsd = g.PremiumProPlanPriceUsd > 0 ? g.PremiumProPlanPriceUsd : 14990.0m,
             SearchKeywordsLimitPremium = g.SearchKeywordsLimitPremium > 0 ? g.SearchKeywordsLimitPremium : 10,
             CatalogSearchLimitPremium = g.CatalogSearchLimitPremium > 0 ? g.CatalogSearchLimitPremium : 10,
             FeePercentage = g.FeePercentage,

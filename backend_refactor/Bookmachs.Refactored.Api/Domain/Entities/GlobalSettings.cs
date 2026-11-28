@@ -18,6 +18,7 @@ public class GlobalSettings
     // Costos de suscripciones mensuales (CLP / USD)
     public decimal BasicPlanPriceUsd { get; set; } = 0m;
     public decimal PremiumPlanPriceUsd { get; set; } = 9990.0m;
+    public decimal PremiumProPlanPriceUsd { get; set; } = 14990.0m;
 
     // Límite de palabras clave de búsqueda para usuarios Premium
     public int SearchKeywordsLimitPremium { get; set; } = 10;

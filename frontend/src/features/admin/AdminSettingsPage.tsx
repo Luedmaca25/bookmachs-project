@@ -15,6 +15,7 @@ interface GlobalSettings {
   monthlyMatchLimitPremium: number;
   basicPlanPriceUsd: number;
   premiumPlanPriceUsd: number;
+  premiumProPlanPriceUsd?: number;
   searchKeywordsLimitPremium: number;
   catalogSearchLimitPremium: number;
   feePercentage: number;
@@ -279,6 +280,7 @@ export const AdminSettingsPage: React.FC = () => {
       monthlyMatchLimitPremium: parseInt(formData.get('monthlyMatchLimitPremium') as string, 10),
       basicPlanPriceUsd: parseFloat(formData.get('basicPlanPriceUsd') as string),
       premiumPlanPriceUsd: parseFloat(formData.get('premiumPlanPriceUsd') as string),
+      premiumProPlanPriceUsd: parseFloat(formData.get('premiumProPlanPriceUsd') as string) || 14990,
       searchKeywordsLimitPremium: parseInt(formData.get('searchKeywordsLimitPremium') as string, 10) || 10,
       catalogSearchLimitPremium: parseInt(formData.get('catalogSearchLimitPremium') as string, 10) || 10,
       feePercentage: parseFloat(formData.get('feePercentage') as string) / 100,
@@ -528,6 +530,20 @@ export const AdminSettingsPage: React.FC = () => {
                       required 
                     />
                     <small className="form-help-text">Monto cobrado en Webpay Plus para activar la membresía Premium.</small>
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="premiumProPlanPriceUsd">Precio Plan Premium Pro (CLP)</label>
+                    <input 
+                      type="number" 
+                      step="1" 
+                      id="premiumProPlanPriceUsd" 
+                      name="premiumProPlanPriceUsd" 
+                      defaultValue={globalSettings?.premiumProPlanPriceUsd ?? 14990} 
+                      min="0"
+                      required 
+                    />
+                    <small className="form-help-text">Monto cobrado en Webpay Plus para activar la membresía Premium Pro (con 3 fees incluidos).</small>
                   </div>
 
                   <div className="form-group">

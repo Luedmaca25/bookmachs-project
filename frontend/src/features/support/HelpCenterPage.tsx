@@ -30,8 +30,8 @@ const FAQS_DATA: FaqItem[] = [
   {
     id: 'f3',
     category: 'exchange',
-    question: '¿Cómo funciona el límite de intercambios mensuales de mi plan?',
-    answer: 'Cada cuenta tiene un ciclo mensual renovable de trueques: el Plan Gratuito incluye 2 intercambios mensuales, mientras que el Plan Premium te permite realizar hasta 5 intercambios al mes. Tu cupo se renueva automáticamente cada 30 días.'
+    question: '¿Cómo funciona el límite de intercambios mensuales y el fee de mi plan?',
+    answer: 'El Plan Gratuito incluye 2 intercambios mensuales (el fee se abona por separado en cada uno). El Plan Premium te permite realizar hasta 5 intercambios al mes con fee abonado por separado. Por su parte, el Plan Premium Pro te permite realizar hasta 5 intercambios mensuales con el fee de los 3 primeros completamente incluido en el plan (los 2 restantes se abonan por separado). Tu cupo se renueva automáticamente cada 30 días.'
   },
   {
     id: 'f4',

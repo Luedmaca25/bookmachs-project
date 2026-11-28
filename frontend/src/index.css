@@ -5979,13 +5979,15 @@ body.swipe-page-active .app-footer {
   border-color: #fff;
 }
 
-.btn-premium {
+.btn-premium,
+.btn-premium-pro {
   background: var(--gradient-accent);
   border: none;
   color: #fff;
 }
 
-.btn-premium:hover:not(:disabled) {
+.btn-premium:hover:not(:disabled),
+.btn-premium-pro:hover:not(:disabled) {
   box-shadow: 0 6px 22px rgba(182, 255, 0, 0.5);
 }
 

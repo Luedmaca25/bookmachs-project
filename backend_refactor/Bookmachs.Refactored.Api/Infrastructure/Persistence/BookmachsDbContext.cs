@@ -143,6 +143,7 @@ public class BookmachsDbContext : DbContext
             entity.HasKey(g => g.Id);
             entity.Property(g => g.BasicPlanPriceUsd).HasPrecision(18, 2);
             entity.Property(g => g.PremiumPlanPriceUsd).HasPrecision(18, 2);
+            entity.Property(g => g.PremiumProPlanPriceUsd).HasPrecision(18, 2);
             entity.Property(g => g.FeePercentage).HasPrecision(5, 4); // ej: 0.3000
             entity.Property(g => g.MinFeeAmount).HasPrecision(18, 2);
             entity.Property(g => g.MaxFeeAmount).HasPrecision(18, 2);

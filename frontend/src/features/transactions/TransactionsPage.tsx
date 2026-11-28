@@ -54,6 +54,11 @@ interface ExchangeQuota {
   enableDoubleExchange?: boolean;
   isPremium: boolean;
   planName: string;
+  subscriptionPlan?: string;
+  includedFeesTotal?: number;
+  includedFeesConsumed?: number;
+  includedFeesRemaining?: number;
+  currentExchangeHasFeeIncluded?: boolean;
   cycleStartDate: string;
   cycleEndDate: string;
 }
@@ -351,6 +356,16 @@ export const TransactionsPage: React.FC = () => {
 
       const response = await apiClient.post<any>('/transactions/webpay-start', payload);
 
+      if (response.success && response.feeCoveredByPlan) {
+        // Fee bonificado por Plan Premium Pro: confirmación inmediata
+        setCheckoutLoading(false);
+        setCheckoutSuccess(true);
+        queryClient.invalidateQueries({ queryKey: ['exchangeQuota'] });
+        queryClient.invalidateQueries({ queryKey: ['myMatches'] });
+        queryClient.invalidateQueries({ queryKey: ['books'] });
+        return;
+      }
+
       if (response.success && response.token) {
         setWebpayRedirecting(true);
 
@@ -464,7 +479,11 @@ export const TransactionsPage: React.FC = () => {
           <div className="checkout-success-screen">
             <span className="success-badge-icon"><i className="fa-solid fa-circle-check icon-neon"></i></span>
             <h3>¡Intercambio y Pago Confirmados!</h3>
-            <p>El Fee de servicio <strong>(${Math.round(selectedTx.feeAmount).toLocaleString('es-CL')} CLP)</strong> ha sido cobrado exitosamente en tu tarjeta para iniciar la preparación y logística del intercambio.</p>
+            {quota?.currentExchangeHasFeeIncluded ? (
+              <p>La tarifa de servicio <strong>($0 CLP)</strong> ha sido cubierta exitosamente por tu <strong>Plan Premium Pro</strong> para iniciar la preparación y logística del intercambio.</p>
+            ) : (
+              <p>El Fee de servicio <strong>(${Math.round(selectedTx.feeAmount).toLocaleString('es-CL')} CLP)</strong> ha sido cobrado exitosamente en tu tarjeta para iniciar la preparación y logística del intercambio.</p>
+            )}
             
             <div className="checkout-summary-box">
               <div className="summary-row">
@@ -969,10 +988,27 @@ export const TransactionsPage: React.FC = () => {
                         </div>
                       )}
                       
-                      <div className="fee-total-row">
-                        <span>Tarifa de servicio (Fee):</span>
-                        <strong className="fee-total-amount">${Math.round(selectedTx.feeAmount).toLocaleString('es-CL')} CLP</strong>
-                      </div>
+                      {quota?.currentExchangeHasFeeIncluded ? (
+                        <div className="fee-breakdown-container" style={{ marginTop: '0.75rem', borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: '0.75rem' }}>
+                          <div className="summary-row" style={{ color: '#9ca3af' }}>
+                            <span>Tarifa estimada:</span>
+                            <span>${Math.round(selectedTx.feeAmount).toLocaleString('es-CL')} CLP</span>
+                          </div>
+                          <div className="summary-row" style={{ color: '#10b981', fontWeight: 600 }}>
+                            <span>Beneficio Plan Premium Pro:</span>
+                            <span>-${Math.round(selectedTx.feeAmount).toLocaleString('es-CL')} CLP (Fee {(quota.includedFeesConsumed || 0) + 1} de {quota.includedFeesTotal || 3} incluido)</span>
+                          </div>
+                          <div className="fee-total-row" style={{ marginTop: '0.5rem' }}>
+                            <span>Total a pagar:</span>
+                            <strong className="fee-total-amount" style={{ color: '#10b981' }}>$0 CLP</strong>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="fee-total-row">
+                          <span>Tarifa de servicio (Fee):</span>
+                          <strong className="fee-total-amount">${Math.round(selectedTx.feeAmount).toLocaleString('es-CL')} CLP</strong>
+                        </div>
+                      )}
                     </div>
 
                     {selectedMethod === 'Envio' && (
@@ -1040,15 +1076,46 @@ export const TransactionsPage: React.FC = () => {
                   </div>
 
                   <div className="webpay-card-container">
-                    <img 
-                      src="/WebpayPlus_FB.png" 
-                      alt="Webpay Plus Transbank" 
-                      className="webpay-logo-img"
-                    />
-                    
-                    <p className="webpay-desc-text">
-                      Al hacer clic en el botón inferior serás redirigido al servidor seguro de Transbank para realizar el pago de <strong>${Math.round(selectedTx.feeAmount).toLocaleString('es-CL')} CLP</strong>.
-                    </p>
+                    {quota?.currentExchangeHasFeeIncluded ? (
+                      <div style={{
+                        padding: '16px',
+                        background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(5, 150, 105, 0.05) 100%)',
+                        border: '1px solid rgba(16, 185, 129, 0.35)',
+                        borderRadius: '10px',
+                        marginBottom: '1rem',
+                        textAlign: 'center'
+                      }}>
+                        <div style={{ fontSize: '1.4rem', color: '#10b981', marginBottom: '6px' }}>
+                          <i className="fa-solid fa-gem"></i>
+                        </div>
+                        <h4 style={{ margin: '0 0 6px', fontSize: '1.05rem', color: '#10b981', fontWeight: 700 }}>
+                          ¡Tarifa cubierta por tu Plan Premium Pro!
+                        </h4>
+                        <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: '1.4' }}>
+                          Este intercambio no tiene costo adicional. Al confirmar, se iniciará de inmediato la preparación de tu entrega sin pasar por pasarela externa.
+                        </p>
+                        <div style={{ marginTop: '8px', fontSize: '0.78rem', color: '#6b7280' }}>
+                          Te quedarán {Math.max(0, (quota.includedFeesTotal || 3) - (quota.includedFeesConsumed || 0) - 1)} fees incluidos para este ciclo.
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <img 
+                          src="/WebpayPlus_FB.png" 
+                          alt="Webpay Plus Transbank" 
+                          className="webpay-logo-img"
+                        />
+                        
+                        <p className="webpay-desc-text">
+                          {quota?.subscriptionPlan === 'PremiumPro' && (
+                            <span style={{ display: 'block', color: '#f59e0b', marginBottom: '6px', fontWeight: 600 }}>
+                              <i className="fa-solid fa-circle-info"></i> Has utilizado los 3 fees incluidos de tu ciclo mensual. Para los intercambios restantes se abona el fee individual.
+                            </span>
+                          )}
+                          Al hacer clic en el botón inferior serás redirigido al servidor seguro de Transbank para realizar el pago de <strong>${Math.round(selectedTx.feeAmount).toLocaleString('es-CL')} CLP</strong>.
+                        </p>
+                      </>
+                    )}
 
                     {quota && (
                       <div style={{
@@ -1145,8 +1212,11 @@ export const TransactionsPage: React.FC = () => {
                       className="confirm-checkout-btn webpay-btn font-heading webpay-pay-btn"
                       onClick={handleWebpayStart}
                       disabled={checkoutLoading || quota?.limitReached || (selectedTx.isCrossBorder && !acceptCrossBorder)}
+                      style={quota?.currentExchangeHasFeeIncluded ? { background: '#10b981', borderColor: '#10b981' } : {}}
                     >
-                      {checkoutLoading ? 'Conectando con Webpay...' : <>Pagar Fee</>}
+                      {checkoutLoading 
+                        ? (quota?.currentExchangeHasFeeIncluded ? 'Confirmando intercambio...' : 'Conectando con Webpay...')
+                        : (quota?.currentExchangeHasFeeIncluded ? <><i className="fa-solid fa-circle-check"></i> Confirmar Intercambio (Fee $0)</> : <>Pagar Fee</>)}
                     </button>
 
                     {quota?.limitReached && !quota.isPremium && (
@@ -1224,6 +1294,24 @@ export const TransactionsPage: React.FC = () => {
                   </button>
                 )}
               </div>
+
+              {quota.subscriptionPlan === 'PremiumPro' && (
+                <div style={{
+                  background: 'rgba(16, 185, 129, 0.12)',
+                  border: '1px solid rgba(16, 185, 129, 0.4)',
+                  borderRadius: '24px',
+                  padding: '8px 16px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  fontSize: '13px',
+                  color: '#065f46',
+                  fontWeight: 600
+                }}>
+                  <i className="fa-solid fa-gem" style={{ color: '#10b981' }}></i>
+                  <span>Fees incluidos: <strong>{quota.includedFeesConsumed || 0} / {quota.includedFeesTotal || 3}</strong> usados</span>
+                </div>
+              )}
 
               {quota.isPremium && (
                 <div style={{
@@ -1409,7 +1497,11 @@ export const TransactionsPage: React.FC = () => {
                 {hasOfferedBooks ? (
                   <div className="fee-amount-display">
                     <span>Fee de Intercambio:</span>
-                    <strong>${Math.round(tx.feeAmount).toLocaleString('es-CL')} CLP</strong>
+                    {quota?.currentExchangeHasFeeIncluded ? (
+                      <strong style={{ color: '#10b981' }}>$0 CLP <small style={{ fontSize: '0.75rem', fontWeight: 600 }}>(Fee incluido)</small></strong>
+                    ) : (
+                      <strong>${Math.round(tx.feeAmount).toLocaleString('es-CL')} CLP</strong>
+                    )}
                   </div>
                 ) : (
                   <div className="fee-amount-display fee-not-calculated" style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.4rem' }}>

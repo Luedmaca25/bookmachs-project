@@ -29,7 +29,7 @@ export const PlansPage: React.FC = () => {
   const [showAddonModal, setShowAddonModal] = useState(false);
   const location = useLocation();
 
-  const { data: globalSettings } = useQuery<{ premiumPlanPriceUsd: number }>({
+  const { data: globalSettings } = useQuery<{ premiumPlanPriceUsd: number; premiumProPlanPriceUsd?: number }>({
     queryKey: ['globalSettings'],
     queryFn: () => apiClient.get<any>('/globalsettings'),
   });
@@ -37,6 +37,10 @@ export const PlansPage: React.FC = () => {
   const premiumPriceFormatted = globalSettings?.premiumPlanPriceUsd 
     ? `$${Math.round(globalSettings.premiumPlanPriceUsd).toLocaleString('es-CL')} CLP` 
     : '$9.990 CLP';
+
+  const premiumProPriceFormatted = globalSettings?.premiumProPlanPriceUsd 
+    ? `$${Math.round(globalSettings.premiumProPlanPriceUsd).toLocaleString('es-CL')} CLP` 
+    : '$14.990 CLP';
 
   const plans: Plan[] = [
     {
@@ -48,8 +52,7 @@ export const PlansPage: React.FC = () => {
       matches: '2 intercambios al mes**',
       features: [
         'Exploración de libros básica',
-        'Registro manual de libros',
-        'Soporte comunitario standard'
+        'Registro manual de libros en Tu Libreta'
       ]
     },
     {
@@ -60,17 +63,30 @@ export const PlansPage: React.FC = () => {
       swipes: 'Swipes ilimitados',
       matches: '5 intercambios al mes**',
       features: [
+        'Accede a intercambiar hasta 5 libros (el fee de cada intercambio se paga por separado al concretarlo)',
         'Deshacer último Swipe (botón Rewind para corregir descartes)',
         'Búsqueda directa instantánea en Swipe y Catálogo (hasta 10 palabras clave)',
         'Acceso completo a Catálogo Avanzado en Grilla interactiva',
         'Filtros avanzados de exploración (por categoría, temas y estado)',
-        'Reserva hasta 2 libros simultáneos por 4 horas (si no finalizas el intercambio, el libro vuelve a estar disponible para todos los usuarios)',
+        'Reserva hasta 2 libros simultáneos por 4 horas',
         'Beneficio exclusivo: hasta 2 Intercambios Dobles al mes (sin entrega inmediata)',
         'Opción de Donación Comunitaria en intercambios (hasta 2 al mes)',
-        'Early Access y alertas de libros recién ingresados a plataforma',
-        'Soporte prioritario 24/7'
-      ],
-      recommended: true
+        'Early Access y alertas de libros recién ingresados a plataforma'
+      ]
+    },
+    {
+      id: 'premium_pro',
+      name: 'Plan Premium Pro',
+      price: premiumProPriceFormatted,
+      priceValue: globalSettings?.premiumProPlanPriceUsd ?? 14990,
+      swipes: 'Swipes ilimitados',
+      matches: '5 intercambios al mes (3 FEES INCLUIDOS)**',
+      recommended: true,
+      features: [
+        'Disfruta de todos los beneficios del Plan Premium',
+        'Fee de 3 intercambios INCLUIDO en tu ciclo mensual',
+        'Para los 2 intercambios restantes, el fee se paga por separado al concretarlos'
+      ]
     }
   ];
 
@@ -144,7 +160,7 @@ export const PlansPage: React.FC = () => {
   }, [location]);
 
   const handleConfirmWebpay = async (token: string) => {
-    setLoadingPlanId('premium');
+    setLoadingPlanId('confirming');
     setErrorMessage(null);
     setSuccessMessage(null);
     try {
@@ -153,7 +169,7 @@ export const PlansPage: React.FC = () => {
         const updatedProfile = await apiClient.get<any>('/auth/me');
         const tokenStr = localStorage.getItem('token') || '';
         login(updatedProfile, tokenStr);
-        setSuccessMessage('¡Pago de Membresía Premium $9.990 CLP confirmado por Transbank Webpay Plus! Tu cuenta ha sido activada a Plan Premium.');
+        setSuccessMessage(response.message || '¡Pago de Membresía confirmado por Transbank Webpay Plus! Tu cuenta ha sido actualizada con éxito.');
       } else {
         setErrorMessage(response.message || 'Error al confirmar el pago en Transbank Webpay.');
       }
@@ -174,10 +190,10 @@ export const PlansPage: React.FC = () => {
     setSuccessMessage(null);
     setErrorMessage(null);
 
-    // Si el usuario es Premium y hace clic en Plan Gratuito (o en Cancelar), abrimos el modal de doble check
+    // Si el usuario es Premium / PremiumPro y hace clic en Plan Gratuito (o en Cancelar), abrimos el modal de confirmación
     if (user.isPremium && plan.id === 'free') {
       if (user.isSubscriptionCancelled) {
-        setSuccessMessage(`Tu suscripción ya se encuentra cancelada. Seguirás teniendo acceso a todos tus beneficios Premium hasta el final de tu período de facturación${user.subscriptionEndDate ? ` (${new Date(user.subscriptionEndDate).toLocaleDateString('es-CL')})` : ''}.`);
+        setSuccessMessage(`Tu suscripción ya se encuentra cancelada. Seguirás teniendo acceso a todos tus beneficios hasta el final de tu período de facturación${user.subscriptionEndDate ? ` (${new Date(user.subscriptionEndDate).toLocaleDateString('es-CL')})` : ''}.`);
         return;
       }
       setShowCancelModal(true);
@@ -190,23 +206,28 @@ export const PlansPage: React.FC = () => {
       return;
     }
 
-    // Si el usuario contrata Premium vía Webpay
-    if (plan.id === 'premium') {
-      if (user.isPremium) {
+    // Contratación o cambio de plan Premium / Premium Pro vía Webpay
+    if (plan.id === 'premium' || plan.id === 'premium_pro') {
+      const isTargetPro = plan.id === 'premium_pro';
+      const isCurrentThisPlan = isTargetPro
+        ? (user.isPremium && user.subscriptionPlan === 'PremiumPro')
+        : (user.isPremium && user.subscriptionPlan !== 'PremiumPro');
+
+      if (isCurrentThisPlan) {
         if (user.isSubscriptionCancelled) {
-          setSuccessMessage(`Tu suscripción ya se encuentra cancelada. Seguirás teniendo acceso a todos tus beneficios Premium hasta el ${user.subscriptionEndDate ? new Date(user.subscriptionEndDate).toLocaleDateString('es-CL') : 'fin de periodo'}.`);
+          setSuccessMessage(`Tu suscripción ya se encuentra cancelada. Seguirás teniendo acceso a todos tus beneficios hasta el ${user.subscriptionEndDate ? new Date(user.subscriptionEndDate).toLocaleDateString('es-CL') : 'fin de periodo'}.`);
           return;
         }
         setShowCancelModal(true);
         return;
       }
 
-      setLoadingPlanId('premium');
+      setLoadingPlanId(plan.id);
       try {
         const returnUrl = `${window.location.origin}/planes`;
         const response = await apiClient.post<{ success: boolean; token: string; redirectUrl: string; message?: string }>(
           '/subscriptions/webpay-start',
-          { returnUrl }
+          { returnUrl, planId: plan.id }
         );
 
         if (response.success && response.redirectUrl && response.token) {
@@ -246,15 +267,19 @@ export const PlansPage: React.FC = () => {
 
       <div className="plans-grid">
         {plans.map((plan) => {
+          const isProPlan = plan.id === 'premium_pro';
+          const isStandardPremiumPlan = plan.id === 'premium';
           const isUserCurrent = user 
-            ? (plan.id === 'premium' && user.isPremium) || (plan.id === 'free' && !user.isPremium)
+            ? (isProPlan && user.isPremium && user.subscriptionPlan === 'PremiumPro') ||
+              (isStandardPremiumPlan && user.isPremium && user.subscriptionPlan !== 'PremiumPro') ||
+              (plan.id === 'free' && !user.isPremium)
             : plan.id === 'free';
-          const isCancelledPremium = isUserCurrent && user?.isSubscriptionCancelled && plan.id === 'premium';
+          const isCancelledThis = isUserCurrent && user?.isSubscriptionCancelled && (isProPlan || isStandardPremiumPlan);
 
           return (
-            <div key={plan.id} id={`plan-${plan.id}`} className={`plan-card ${plan.recommended && !isCancelledPremium ? 'recommended' : ''} ${isUserCurrent ? 'current-active' : ''} ${plan.id === 'premium' && highlightPremium ? 'plan-highlight' : ''}`}>
+            <div key={plan.id} id={`plan-${plan.id}`} className={`plan-card ${plan.recommended && !isCancelledThis ? 'recommended' : ''} ${isUserCurrent ? 'current-active' : ''} ${isStandardPremiumPlan && highlightPremium ? 'plan-highlight' : ''}`}>
               {/* Badge superior único jerárquico para evitar superposición */}
-              {isCancelledPremium ? (
+              {isCancelledThis ? (
                 <div className="plan-badge-warning">
                   <i className="fa-solid fa-clock-rotate-left"></i> CANCELACIÓN PROGRAMADA
                 </div>
@@ -318,19 +343,19 @@ export const PlansPage: React.FC = () => {
                     </button>
                   )
                 ) : (
-                  // Tarjeta Premium
-                  user?.isPremium ? (
-                    user.isSubscriptionCancelled ? (
-                      // Premium con cancelación programada
+                  // Tarjetas Premium y Premium Pro
+                  isUserCurrent ? (
+                    user?.isSubscriptionCancelled ? (
+                      // Con cancelación programada
                       <button
                         disabled
                         className="plan-action-btn btn-scheduled-cancel"
                         title="Tu membresía permanecerá activa hasta el fin de este ciclo"
                       >
-                        <i className="fa-solid fa-clock"></i> Activo hasta {user.subscriptionEndDate ? new Date(user.subscriptionEndDate).toLocaleDateString('es-CL') : 'fin de ciclo'}
+                        <i className="fa-solid fa-clock"></i> Activo hasta {user?.subscriptionEndDate ? new Date(user.subscriptionEndDate).toLocaleDateString('es-CL') : 'fin de ciclo'}
                       </button>
                     ) : (
-                      // Premium activo sin cancelar -> Botón Cancelar Suscripción
+                      // Activo sin cancelar -> Botón Cancelar Suscripción
                       <button
                         onClick={() => setShowCancelModal(true)}
                         disabled={loadingPlanId !== null}
@@ -340,16 +365,18 @@ export const PlansPage: React.FC = () => {
                       </button>
                     )
                   ) : (
-                    // Usuario Free queriendo contratar Premium
+                    // Usuario que no tiene este plan (Free o switching)
                     <button
                       onClick={() => handleSelectPlan(plan)}
                       disabled={loadingPlanId !== null}
-                      className="plan-action-btn btn-premium"
+                      className={`plan-action-btn ${isProPlan ? 'btn-premium-pro' : 'btn-premium'}`}
                     >
-                      {loadingPlanId === 'premium' ? (
+                      {loadingPlanId === plan.id ? (
                         <span className="spinner"><i className="fa-solid fa-spinner fa-spin"></i> Conectando con Webpay...</span>
                       ) : (
-                        <span><i className="fa-solid fa-crown icon-gold"></i> Contratar Plan Premium</span>
+                        <span>
+                          {user?.isPremium ? `Cambiar a ${plan.name}` : `Contratar ${plan.name}`}
+                        </span>
                       )}
                     </button>
                   )
@@ -621,7 +648,7 @@ export const PlansPage: React.FC = () => {
         <h3>Información Importante de Facturación</h3>
         <p>1. Los cobros de las suscripciones se realizan mensualmente de manera automática en la pasarela segura.</p>
         <p>2. Puedes cancelar tu plan en cualquier momento. Si, en el momento de cancelar el servicio, aún queda tiempo de tu periodo de facturación, podrás usar tu membresía hasta la cancelación automática de la cuenta, al final del periodo de facturación. <br/>NOTA: Esta es la única manera de cancelar tu cuenta y finalizar tu membresía. Al cerrar sesión en tu cuenta o eliminar la app, no se cancelará tu cuenta.</p>
-        <p>3. **El Fee por intercambio es cobrado por separado por cada match concretado**, independientemente del plan suscrito, para sustentar el motor de recomendación y las validaciones de stock.</p>
+        <p>3. **El Fee por intercambio**: En el Plan Gratuito y Plan Premium el fee se abona por separado en cada intercambio concretado. En el Plan Premium Pro, se incluyen 3 fees de intercambio sin costo en cada ciclo mensual, y los 2 restantes se abonan por separado.</p>
       </div>
     </div>
   );

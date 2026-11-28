@@ -50,19 +50,34 @@ public class SubscriptionsController : ControllerBase
                 return NotFound("Usuario no encontrado.");
             }
 
-            if (user.IsPremium && !user.IsSubscriptionCancelled)
+            var isProRequested = string.Equals(request.PlanId, "premium_pro", StringComparison.OrdinalIgnoreCase) ||
+                                 string.Equals(request.PlanId, "premiumpro", StringComparison.OrdinalIgnoreCase);
+            var targetPlanName = isProRequested ? "PremiumPro" : "Premium";
+            var targetPlanDisplay = isProRequested ? "Plan Premium Pro" : "Plan Premium";
+
+            if (user.IsPremium && !user.IsSubscriptionCancelled && string.Equals(user.SubscriptionPlan, targetPlanName, StringComparison.OrdinalIgnoreCase))
             {
                 return BadRequest(new WebpayStartResultDto
                 {
                     Success = false,
-                    Message = "Ya cuentas con una suscripción Premium activa. No es necesario volver a procesar el pago."
+                    Message = $"Ya cuentas con una suscripción activa a {targetPlanDisplay}. No es necesario volver a procesar el pago."
                 });
             }
 
             var settings = await _dbContext.GlobalSettings.FirstOrDefaultAsync();
-            decimal amount = settings != null && settings.PremiumPlanPriceUsd > 0 
-                ? settings.PremiumPlanPriceUsd 
-                : 9990.0m;
+            decimal amount;
+            if (isProRequested)
+            {
+                amount = settings != null && settings.PremiumProPlanPriceUsd > 0
+                    ? settings.PremiumProPlanPriceUsd
+                    : 14990.0m;
+            }
+            else
+            {
+                amount = settings != null && settings.PremiumPlanPriceUsd > 0 
+                    ? settings.PremiumPlanPriceUsd 
+                    : 9990.0m;
+            }
 
             var buyOrder = $"SUB_{Guid.NewGuid().ToString("N")[..20]}";
             var sessionId = $"sub_sess_{userId.ToString("N")[..8]}";
@@ -75,7 +90,7 @@ public class SubscriptionsController : ControllerBase
                 {
                     Id = Guid.NewGuid(),
                     UserId = user.Id,
-                    PlanName = "Premium",
+                    PlanName = targetPlanName,
                     Price = amount,
                     StartDate = DateTime.UtcNow,
                     EndDate = DateTime.UtcNow.AddMonths(1),
@@ -155,25 +170,38 @@ public class SubscriptionsController : ControllerBase
 
                 if (user != null)
                 {
+                    var sub = await _dbContext.Subscriptions
+                        .OrderByDescending(s => s.CreatedAt)
+                        .FirstOrDefaultAsync(s => s.UserId == user.Id && (s.ExternalSubscriptionId == tbResult.BuyOrder || !s.IsActive));
+
+                    var planName = sub?.PlanName ?? "Premium";
+                    var isPro = string.Equals(planName, "PremiumPro", StringComparison.OrdinalIgnoreCase);
+
                     user.IsPremium = true;
-                    user.SubscriptionPlan = "Premium";
-                    user.SubscriptionEndDate = (user.SubscriptionEndDate.HasValue && user.SubscriptionEndDate.Value > DateTime.UtcNow)
-                        ? user.SubscriptionEndDate.Value.AddMonths(1)
-                        : DateTime.UtcNow.AddMonths(1);
+                    user.SubscriptionPlan = planName;
+                    user.SubscriptionEndDate = DateTime.UtcNow.AddMonths(1);
                     user.IsSubscriptionCancelled = false;
                     _dbContext.Users.Update(user);
+
+                    if (sub != null)
+                    {
+                        sub.IsActive = true;
+                        _dbContext.Subscriptions.Update(sub);
+                    }
+
                     await _dbContext.SaveChangesAsync();
+
+                    var planDisplay = isPro ? "Plan Premium Pro" : "Plan Premium";
+                    var successResult = new WebpayConfirmResultDto
+                    {
+                        Success = true,
+                        PaymentStatus = "Captured",
+                        Message = $"¡Pago de suscripción {planDisplay} confirmado exitosamente por Transbank Webpay Plus!"
+                    };
+
+                    _confirmedTokenCache[token] = (successResult, true);
+                    return Ok(successResult);
                 }
-
-                var successResult = new WebpayConfirmResultDto
-                {
-                    Success = true,
-                    PaymentStatus = "Captured",
-                    Message = "¡Pago de suscripción Premium confirmado exitosamente por Transbank Webpay Plus!"
-                };
-
-                _confirmedTokenCache[token] = (successResult, true);
-                return Ok(successResult);
             }
 
             var failResult = new WebpayConfirmResultDto
@@ -273,4 +301,5 @@ public class SubscriptionsController : ControllerBase
 public class SubscriptionWebpayStartRequest
 {
     public string ReturnUrl { get; set; } = string.Empty;
+    public string? PlanId { get; set; }
 }

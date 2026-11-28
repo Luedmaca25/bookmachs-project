@@ -117,6 +117,7 @@ public class GlobalSettingsDto
     public int MonthlyMatchLimitPremium { get; set; } = 5;
     public decimal BasicPlanPriceUsd { get; set; }
     public decimal PremiumPlanPriceUsd { get; set; }
+    public decimal PremiumProPlanPriceUsd { get; set; } = 14990.0m;
     public int SearchKeywordsLimitPremium { get; set; } = 10;
     public int CatalogSearchLimitPremium { get; set; } = 10;
     public decimal FeePercentage { get; set; }
@@ -265,6 +266,7 @@ public class WebpayStartResultDto
     public string? Token { get; set; }
     public string? RedirectUrl { get; set; }
     public string? Message { get; set; }
+    public bool FeeCoveredByPlan { get; set; } = false;
 }
 
 public class WebpayConfirmResultDto
@@ -343,6 +345,11 @@ public class ExchangeQuotaDto
     public bool EnableDoubleExchange { get; set; } = true;
     public bool IsPremium { get; set; }
     public string PlanName { get; set; } = "Plan Gratuito";
+    public string SubscriptionPlan { get; set; } = "Free";
+    public int IncludedFeesTotal { get; set; } = 0;
+    public int IncludedFeesConsumed { get; set; } = 0;
+    public int IncludedFeesRemaining => Math.Max(0, IncludedFeesTotal - IncludedFeesConsumed);
+    public bool CurrentExchangeHasFeeIncluded => IncludedFeesRemaining > 0;
     public DateTime CycleStartDate { get; set; }
     public DateTime CycleEndDate { get; set; }
 }

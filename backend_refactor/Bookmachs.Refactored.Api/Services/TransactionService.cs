@@ -582,6 +582,104 @@ public class TransactionService : ITransactionService
             transaction.ShippingAddress = shippingAddress.Trim();
         }
 
+        // Si el usuario cuenta con el Plan Premium Pro y tiene fees bonificados disponibles en su ciclo mensual,
+        // se confirma el intercambio de inmediato con tarifa $0 sin necesidad de redireccionar a Transbank Webpay Plus.
+        if (quota.CurrentExchangeHasFeeIncluded)
+        {
+            var planBuyOrder = $"PLANPRO_{transaction.Id.ToString("N")[..18]}";
+            transaction.BuyOrder = planBuyOrder;
+            transaction.PaymentHoldId = "PLAN_PRO_INCLUDED";
+            transaction.PaymentStatus = "Captured";
+            transaction.StatusUpdatedAt = DateTime.UtcNow;
+
+            var method = (transaction.LogisticsMethod ?? "Presencial").ToLowerInvariant();
+            if (method == "envio" || method == "bodega" || method == "p2p")
+            {
+                transaction.LogisticsStatus = "Pendiente Comprobante";
+            }
+            else if (method == "intercambiodoble" || method == "intercambio_doble")
+            {
+                transaction.LogisticsStatus = "Completed";
+
+                if (transaction.OfferedBookId.HasValue)
+                {
+                    var offeredBook = await _dbContext.Books.FirstOrDefaultAsync(b => b.Id == transaction.OfferedBookId.Value, cancellationToken);
+                    if (offeredBook != null)
+                    {
+                        offeredBook.IsDoubleExchangeCommitment = true;
+                        offeredBook.DoubleExchangeCommitmentUntil = DateTime.UtcNow.AddMonths(6);
+                        offeredBook.IsAvailable = true;
+                        _dbContext.Books.Update(offeredBook);
+                    }
+                }
+            }
+            else
+            {
+                transaction.LogisticsStatus = "En Espera";
+            }
+
+            var book = await _dbContext.Books.FirstOrDefaultAsync(b => b.Id == transaction.BookId, cancellationToken);
+            bool wasAlreadyReserved = false;
+            if (book != null)
+            {
+                wasAlreadyReserved = book.IsReserved && book.ReservedByUserId == transaction.RequesterUserId;
+                book.IsAvailable = false;
+                book.IsReserved = false;
+                book.ReservedUntil = null;
+                book.ReservedByUserId = null;
+                _dbContext.Books.Update(book);
+            }
+
+            _dbContext.MatchTransactions.Update(transaction);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            // Descontar stock y registrar el ajuste en Ecolectura (evitando duplicidad si ya estaba reservado)
+            await DeductStockAndLogAdjustmentAsync(transaction.BookId, transaction.Id, transaction.RequesterUserId, wasAlreadyReserved, cancellationToken);
+
+            // Enviar correo SendGrid de confirmación de intercambio con fee bonificado por el plan
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var requester = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == transaction.RequesterUserId);
+                    var offeredBook = transaction.OfferedBookId.HasValue
+                        ? await _dbContext.Books.AsNoTracking().FirstOrDefaultAsync(b => b.Id == transaction.OfferedBookId.Value)
+                        : await _dbContext.Books.AsNoTracking().FirstOrDefaultAsync(b => b.OwnerId == transaction.RequesterUserId);
+
+                    if (requester?.Email != null)
+                    {
+                        await _emailService.SendPaymentConfirmationEmailAsync(requester.Email, new ExchangePaymentConfirmedEmailData
+                        {
+                            UserName = requester.Name ?? "Lector",
+                            BuyOrder = planBuyOrder,
+                            PaymentDate = DateTime.UtcNow.ToString("dd/MM/yyyy HH:mm UTC"),
+                            FeeAmount = 0m,
+                            DeadlineDate = DateTime.UtcNow.AddDays(5).ToString("dd/MM/yyyy"),
+                            LogisticsMethod = transaction.LogisticsMethod ?? "Presencial",
+                            LogisticsInstructions = Bookmachs.Refactored.Api.Jobs.ExchangeFulfillmentJob.GetLogisticsInstructions(transaction.LogisticsMethod),
+                            BookToReceiveTitle = book?.Title ?? "Libro Seleccionado",
+                            BookToReceiveAuthor = book?.Author ?? "Desconocido",
+                            BookToReceiveImageUrl = BookService.FormatImageUrl(book?.ImageUrl) ?? string.Empty,
+                            BookToOfferTitle = offeredBook?.Title ?? "Libro en Tu Libreta",
+                            BookToOfferAuthor = offeredBook?.Author ?? "Desconocido",
+                            BookToOfferImageUrl = BookService.FormatImageUrl(offeredBook?.ImageUrl) ?? string.Empty
+                        });
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error al enviar correo SendGrid en intercambio con fee bonificado: {ex.Message}");
+                }
+            });
+
+            return new WebpayStartResultDto
+            {
+                Success = true,
+                FeeCoveredByPlan = true,
+                Message = "¡Intercambio confirmado con éxito! La tarifa de servicio (Fee) está cubierta por tu Plan Premium Pro."
+            };
+        }
+
         // Transbank Webpay Plus exige que buyOrder tenga un largo máximo de 26 caracteres alfanuméricos
         var buyOrder = transaction.BuyOrder;
         if (string.IsNullOrEmpty(buyOrder))
@@ -943,6 +1041,32 @@ public class TransactionService : ITransactionService
         const int monthlyDonationLimit = 2;
         const int monthlyDoubleExchangeLimit = 2;
 
+        var isPremiumPro = user.IsPremium && string.Equals(user.SubscriptionPlan, "PremiumPro", StringComparison.OrdinalIgnoreCase);
+        int includedFeesTotal = isPremiumPro ? 3 : 0;
+        int includedFeesConsumed = 0;
+
+        if (isPremiumPro)
+        {
+            // Contar cuántos intercambios en el ciclo actual tuvieron su fee cubierto por el plan
+            includedFeesConsumed = await _dbContext.MatchTransactions
+                .AsNoTracking()
+                .Where(t => t.RequesterUserId == userId &&
+                            (t.PaymentHoldId == "PLAN_PRO_INCLUDED" || (t.BuyOrder != null && t.BuyOrder.StartsWith("PLANPRO_"))) &&
+                            (t.PaymentStatus == "Captured" || t.PaymentStatus == "Hold" ||
+                             t.LogisticsStatus == "Delivered" || t.LogisticsStatus == "Completed" ||
+                             t.LogisticsStatus == "InTransit" || t.LogisticsStatus == "Pendiente Comprobante" ||
+                             t.LogisticsStatus == "En Espera") &&
+                            t.LogisticsStatus != "Cancelled" && t.LogisticsStatus != "Expired" &&
+                            t.CreatedAt >= cycleStart)
+                .CountAsync(cancellationToken);
+        }
+
+        string planDisplayName = "Plan Gratuito";
+        if (user.IsPremium)
+        {
+            planDisplayName = isPremiumPro ? "Plan Premium Pro" : "Plan Premium";
+        }
+
         return new ExchangeQuotaDto
         {
             ExchangesConsumed = consumedCount,
@@ -956,7 +1080,10 @@ public class TransactionService : ITransactionService
             DoubleExchangeLimitReached = user.IsPremium ? (doubleExchangesCount >= monthlyDoubleExchangeLimit) : true,
             EnableDoubleExchange = settings?.EnableDoubleExchange ?? true,
             IsPremium = user.IsPremium,
-            PlanName = user.IsPremium ? "Plan Premium" : "Plan Gratuito",
+            PlanName = planDisplayName,
+            SubscriptionPlan = user.SubscriptionPlan ?? (user.IsPremium ? "Premium" : "Free"),
+            IncludedFeesTotal = includedFeesTotal,
+            IncludedFeesConsumed = includedFeesConsumed,
             CycleStartDate = cycleStart,
             CycleEndDate = cycleEnd
         };
