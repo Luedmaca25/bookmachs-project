@@ -7,6 +7,7 @@ import { getFileUrl } from '../../lib/formatters';
 import { MatchModal } from '../transactions/components/MatchModal';
 import { BookCard } from '../discovery/components/BookCard';
 import { BuyAddonModal } from '../subscriptions/components/BuyAddonModal';
+import { ConfirmModal } from '../../components/common/ConfirmModal';
 
 interface MyBookItem {
   id: string;
@@ -264,29 +265,62 @@ export const InventoryPage: React.FC = () => {
     }
   };
 
-  const handleDeleteLikedMatch = async (matchId: string) => {
-    if (!window.confirm('¿Estás seguro de que deseas eliminar este libro de tus intereses?')) return;
-    setFormError(null);
-    setFormSuccess(null);
-    try {
-      await apiClient.delete(`/transactions/my-matches/${matchId}`);
-      setLikedMatches((prev) => prev.filter((item) => item.id !== matchId));
-      setFormSuccess('El libro fue eliminado de tus intereses exitosamente.');
-    } catch (err: any) {
-      setFormError(err.message || 'No se pudo eliminar el libro de tus intereses.');
-    }
+  // Modal de confirmación para eliminar libros de me interesan o libros propios
+  const [deleteConfirmModal, setDeleteConfirmModal] = useState<{
+    isOpen: boolean;
+    type: 'liked' | 'offered';
+    id: string;
+    title: string;
+  } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteLikedMatch = (matchId: string, bookTitle?: string) => {
+    setDeleteConfirmModal({
+      isOpen: true,
+      type: 'liked',
+      id: matchId,
+      title: bookTitle || 'este libro',
+    });
   };
 
-  const handleDeleteOfferedBook = async (bookId: string, bookTitle: string) => {
-    if (!window.confirm(`¿Estás seguro de que deseas eliminar "${bookTitle}" de tu libreta?`)) return;
+  const handleDeleteOfferedBook = (bookId: string, bookTitle: string) => {
+    setDeleteConfirmModal({
+      isOpen: true,
+      type: 'offered',
+      id: bookId,
+      title: bookTitle,
+    });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteConfirmModal) return;
+
+    setIsDeleting(true);
     setFormError(null);
     setFormSuccess(null);
+
     try {
-      const res = await apiClient.delete<any>(`/books/${bookId}`);
-      setOfferedBooks((prev) => prev.filter((item) => item.id !== bookId));
-      setFormSuccess(res?.message || 'El libro fue eliminado de tu libreta exitosamente.');
+      if (deleteConfirmModal.type === 'liked') {
+        await apiClient.delete(`/transactions/my-matches/${deleteConfirmModal.id}`);
+        setLikedMatches((prev) => prev.filter((item) => item.id !== deleteConfirmModal.id));
+        setFormSuccess('El libro fue eliminado de tus intereses exitosamente.');
+      } else {
+        const res = await apiClient.delete<any>(`/books/${deleteConfirmModal.id}`);
+        setOfferedBooks((prev) => prev.filter((item) => item.id !== deleteConfirmModal.id));
+        setFormSuccess(res?.message || 'El libro fue eliminado de tu libreta exitosamente.');
+      }
+      setDeleteConfirmModal(null);
+      setTimeout(() => setFormSuccess(null), 4000);
     } catch (err: any) {
-      setFormError(err.message || 'No se pudo eliminar el libro de tu libreta.');
+      setFormError(
+        err.message ||
+          (deleteConfirmModal.type === 'liked'
+            ? 'No se pudo eliminar el libro de tus intereses.'
+            : 'No se pudo eliminar el libro de tu libreta.')
+      );
+      setTimeout(() => setFormError(null), 5000);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -513,7 +547,7 @@ export const InventoryPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteLikedMatch(item.id)}
+                      onClick={() => handleDeleteLikedMatch(item.id, item.bookTitle)}
                       className="match-card-delete-btn"
                       title="Eliminar de me interesan"
                     >
@@ -1248,6 +1282,23 @@ export const InventoryPage: React.FC = () => {
           fetchMatchPass();
         }}
         addonType="MatchPassWeek"
+      />
+
+      {/* Modal de Confirmación Personalizado */}
+      <ConfirmModal
+        isOpen={!!deleteConfirmModal?.isOpen}
+        onClose={() => !isDeleting && setDeleteConfirmModal(null)}
+        onConfirm={handleConfirmDelete}
+        isLoading={isDeleting}
+        title={deleteConfirmModal?.type === 'liked' ? 'Eliminar interés' : 'Eliminar de tu libreta'}
+        message={
+          deleteConfirmModal?.type === 'liked'
+            ? `¿Estás seguro de que deseas eliminar "${deleteConfirmModal?.title}" de tus intereses? Ya no aparecerá en tu lista.`
+            : `¿Estás seguro de que deseas eliminar "${deleteConfirmModal?.title}" de tu libreta?`
+        }
+        confirmText={deleteConfirmModal?.type === 'liked' ? 'Eliminar interés' : 'Eliminar libro'}
+        cancelText="Volver"
+        isDanger={true}
       />
     </div>
   );

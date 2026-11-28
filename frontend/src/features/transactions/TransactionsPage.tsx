@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/apiClient';
 import { getFileUrl } from '../../lib/formatters';
 import { MatchDetailModal } from './components/MatchDetailModal';
+import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { formatDateInUserTimezone, calculateFeePaymentTiming, isFeePaymentInTime } from '../../lib/dateUtils';
 import { useAuthStore } from '../authentication/store/authStore';
 
@@ -102,25 +103,40 @@ export const TransactionsPage: React.FC = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
-  const handleDeleteMatch = async (matchId: string, bookTitle?: string) => {
-    const confirmMessage = bookTitle
-      ? `¿Estás seguro de que deseas eliminar la propuesta de intercambio por "${bookTitle}"? Ya no aparecerá en tus matches.`
-      : '¿Estás seguro de que deseas eliminar esta propuesta de intercambio? Ya no aparecerá en tus matches.';
+  // Modal personalizado de confirmación de eliminación de match
+  const [deleteMatchTarget, setDeleteMatchTarget] = useState<{ id: string; title: string; resetCheckout?: boolean } | null>(null);
+  const [isDeletingMatch, setIsDeletingMatch] = useState(false);
 
-    if (!window.confirm(confirmMessage)) return;
+  const requestDeleteMatch = (matchId: string, bookTitle?: string, resetCheckout: boolean = false) => {
+    setDeleteMatchTarget({
+      id: matchId,
+      title: bookTitle || 'este libro',
+      resetCheckout,
+    });
+  };
 
+  const handleConfirmDeleteMatch = async () => {
+    if (!deleteMatchTarget) return;
+
+    setIsDeletingMatch(true);
     setActionError(null);
     setActionSuccess(null);
     try {
-      await apiClient.delete(`/transactions/my-matches/${matchId}`);
-      setMatches((prev) => prev.filter((m) => m.id !== matchId));
+      await apiClient.delete(`/transactions/my-matches/${deleteMatchTarget.id}`);
+      setMatches((prev) => prev.filter((m) => m.id !== deleteMatchTarget.id));
       queryClient.invalidateQueries({ queryKey: ['my-matches'] });
       setActionSuccess('La propuesta de intercambio fue eliminada exitosamente.');
+      if (deleteMatchTarget.resetCheckout) {
+        setSearchParams({});
+      }
+      setDeleteMatchTarget(null);
       setTimeout(() => setActionSuccess(null), 4000);
     } catch (err: any) {
       console.error('Error al eliminar match:', err);
       setActionError(err.message || 'No se pudo eliminar la propuesta de intercambio.');
       setTimeout(() => setActionError(null), 5000);
+    } finally {
+      setIsDeletingMatch(false);
     }
   };
 
@@ -432,8 +448,7 @@ export const TransactionsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  handleDeleteMatch(selectedTx.id, selectedTx.bookTitle);
-                  setSearchParams({});
+                  requestDeleteMatch(selectedTx.id, selectedTx.bookTitle, true);
                 }}
                 className="match-card-delete-btn"
                 title="Eliminar este match y regresar"
@@ -1524,7 +1539,7 @@ export const TransactionsPage: React.FC = () => {
                   {tx.paymentStatus === 'Pending' && (
                     <button
                       type="button"
-                      onClick={() => handleDeleteMatch(tx.id, tx.bookTitle)}
+                      onClick={() => requestDeleteMatch(tx.id, tx.bookTitle, false)}
                       className="match-card-delete-btn"
                       title="Eliminar propuesta de intercambio"
                       aria-label="Eliminar propuesta de intercambio"
@@ -1586,6 +1601,23 @@ export const TransactionsPage: React.FC = () => {
         } : null}
         isThankYouPage={isThankYouMode}
         onLogisticsUpdated={loadMatches}
+      />
+
+      {/* Modal de Confirmación Personalizado para Eliminar Match */}
+      <ConfirmModal
+        isOpen={!!deleteMatchTarget}
+        onClose={() => !isDeletingMatch && setDeleteMatchTarget(null)}
+        onConfirm={handleConfirmDeleteMatch}
+        isLoading={isDeletingMatch}
+        title="Eliminar match"
+        message={
+          deleteMatchTarget?.title
+            ? `¿Estás seguro de que deseas eliminar la propuesta de intercambio por "${deleteMatchTarget.title}"? Ya no aparecerá en tus matches.`
+            : '¿Estás seguro de que deseas eliminar esta propuesta de intercambio? Ya no aparecerá en tus matches.'
+        }
+        confirmText="Eliminar"
+        cancelText="Volver"
+        isDanger={true}
       />
     </div>
   );
