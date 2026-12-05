@@ -8,6 +8,7 @@ public class Book
     public string Title { get; set; } = string.Empty;
     public string Author { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public string? PublicationDescription { get; set; }
     public string Condition { get; set; } = "Good"; // New, LikeNew, Good, Fair, Poor
     public string? Category { get; set; }
     public string? ImageUrl { get; set; }

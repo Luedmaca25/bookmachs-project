@@ -18,7 +18,7 @@ public interface IBookService
     Task<BookDto> GetGuestRandomAsync(CancellationToken cancellationToken = default);
     Task<IEnumerable<BookDto>> GetGuestBooksAsync(int count = 10, string? category = "Ficción, Novelas y Relatos", CancellationToken cancellationToken = default);
     Task<IEnumerable<BookDto>> GetMyInventoryAsync(Guid userId, CancellationToken cancellationToken = default);
-    Task<BookDto> UploadBookAsync(Guid userId, string title, string author, string description, string condition, string? category, decimal baseValue, Stream fileStream, string fileName, CancellationToken cancellationToken = default);
+    Task<BookDto> UploadBookAsync(Guid userId, string title, string author, string description, string condition, string? category, decimal baseValue, Stream fileStream, string fileName, string? publicationDescription = null, CancellationToken cancellationToken = default);
     Task<IEnumerable<BookDto>> GetRecommendationsAsync(Guid userId, int limit, CancellationToken cancellationToken = default);
     Task<SwipeStatusDto> GetSwipeStatusAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<SwipeResultDto> SwipeBookAsync(Guid bookId, Guid userId, string action, CancellationToken cancellationToken = default);
@@ -159,6 +159,7 @@ public class BookService : IBookService
     public async Task<IEnumerable<BookDto>> GetMyInventoryAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var books = await _dbContext.Books
+            .Include(b => b.Owner)
             .Where(b => b.OwnerId == userId)
             .OrderByDescending(b => b.CreatedAt)
             .ToListAsync(cancellationToken);
@@ -216,11 +217,17 @@ public class BookService : IBookService
         return result;
     }
 
-    public async Task<BookDto> UploadBookAsync(Guid userId, string title, string author, string description, string condition, string? category, decimal baseValue, Stream fileStream, string fileName, CancellationToken cancellationToken = default)
+    public async Task<BookDto> UploadBookAsync(Guid userId, string title, string author, string description, string condition, string? category, decimal baseValue, Stream fileStream, string fileName, string? publicationDescription = null, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(author))
         {
             throw new ArgumentException("El título y el autor son obligatorios.");
+        }
+
+        string? normalizedPubDesc = string.IsNullOrWhiteSpace(publicationDescription) ? null : publicationDescription.Trim();
+        if (normalizedPubDesc != null && normalizedPubDesc.Length > 2200)
+        {
+            throw new ArgumentException("La descripción de la publicación no puede superar los 2.200 caracteres.");
         }
 
         string? imageUrl = null;
@@ -235,6 +242,7 @@ public class BookService : IBookService
             Title = title,
             Author = author,
             Description = description,
+            PublicationDescription = normalizedPubDesc,
             Condition = condition,
             Category = category,
             ImageUrl = imageUrl,
@@ -248,6 +256,7 @@ public class BookService : IBookService
         await _dbContext.Books.AddAsync(book, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        book.Owner = await _dbContext.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         return MapToBookDto(book);
     }
 
@@ -539,6 +548,7 @@ public class BookService : IBookService
             var remaining = limit - resultList.Count;
 
             var localUserBooks = await _dbContext.Books
+                .Include(b => b.Owner)
                 .AsNoTracking()
                 .Where(b => b.IsAvailable && b.OwnerId != userId && (!b.IsReserved || b.ReservedUntil < DateTime.UtcNow))
                 .OrderBy(b => Guid.NewGuid())
@@ -1402,6 +1412,7 @@ public class BookService : IBookService
             Title = b.Title,
             Author = b.Author,
             Description = b.Description,
+            PublicationDescription = b.PublicationDescription,
             Condition = b.Condition,
             Category = b.Category,
             ImageUrl = FormatImageUrl(b.ImageUrl),
@@ -1409,6 +1420,8 @@ public class BookService : IBookService
             IsInternalStock = b.IsInternalStock,
             IsAvailable = b.IsAvailable,
             OwnerId = b.OwnerId,
+            OwnerProfileName = b.Owner?.ProfileName,
+            OwnerUsername = b.Owner?.Username,
             ExchangeStatus = b.IsAvailable ? "Available" : "Unavailable",
             IsDoubleExchangeCommitment = b.IsDoubleExchangeCommitment,
             DoubleExchangeCommitmentUntil = b.DoubleExchangeCommitmentUntil,

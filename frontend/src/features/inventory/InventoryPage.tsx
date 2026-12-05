@@ -15,6 +15,7 @@ interface MyBookItem {
   author: string;
   condition: string;
   description: string;
+  publicationDescription?: string;
   imageUrl: string;
   isAvailable?: boolean;
   exchangeStatus?: string;
@@ -105,6 +106,7 @@ export const InventoryPage: React.FC = () => {
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [description, setDescription] = useState('');
+  const [publicationDescription, setPublicationDescription] = useState('');
   const [condition, setCondition] = useState('Excelente');
   const [category, setCategory] = useState('Arte, Cultura y Estilo de Vida');
   const [coverImage, setCoverImage] = useState<File | null>(null);
@@ -343,10 +345,17 @@ export const InventoryPage: React.FC = () => {
         throw new Error('Por favor completa el título, autor, descripción y foto de portada del libro.');
       }
 
+      if (publicationDescription.trim().length > 2200) {
+        throw new Error('La descripción de la publicación no puede superar los 2.200 caracteres.');
+      }
+
       const formData = new FormData();
       formData.append('title', title.trim());
       formData.append('author', author.trim());
       formData.append('description', description.trim());
+      if (publicationDescription.trim()) {
+        formData.append('publicationDescription', publicationDescription.trim());
+      }
       formData.append('condition', condition);
       formData.append('category', category);
       formData.append('coverImage', coverImage);
@@ -357,6 +366,7 @@ export const InventoryPage: React.FC = () => {
       setTitle('');
       setAuthor('');
       setDescription('');
+      setPublicationDescription('');
       setCondition('Excelente');
       setCategory('Arte, Cultura y Estilo de Vida');
       setCoverImage(null);
@@ -668,6 +678,22 @@ export const InventoryPage: React.FC = () => {
                     </div>
 
                     <div className="inventory-field">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <label>Descripción de la publicación (opcional)</label>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                          {publicationDescription.length}/2200
+                        </span>
+                      </div>
+                      <textarea
+                        placeholder="Ej: Dejo a disposición para intercambiar un libro que me ayudó a reflexionar sobre la separación"
+                        rows={3}
+                        maxLength={2200}
+                        value={publicationDescription}
+                        onChange={(e) => setPublicationDescription(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="inventory-field">
                       <label>Fotografía de la Portada</label>
                       <input
                         type="file"
@@ -742,6 +768,7 @@ export const InventoryPage: React.FC = () => {
                         author: book.author,
                         condition: book.condition,
                         description: book.description,
+                        publicationDescription: book.publicationDescription,
                         imageUrl: book.imageUrl,
                         stockBadgeLabel: badgeLabel,
                         stockBadgeIcon: badgeIcon,
@@ -946,7 +973,7 @@ export const InventoryPage: React.FC = () => {
                     ¡{matchPassData.totalCount} usuarios y libros esperan por ti!
                   </h2>
                   <p style={{ fontSize: '0.95rem', color: '#000000', maxWidth: '620px', margin: '0 auto 1.5rem', lineHeight: 1.5 }}>
-                    Descubre con exactitud quiénes dieron like a tus libros y accede a la selección de stock directo de Bookmachs / Ecolectura para intercambiar al instante.
+                    Descubre con exactitud quiénes dieron like a tus libros y accede a la selección de stock directo de Bookmachs para intercambiar al instante.
                   </p>
                   <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                     <button

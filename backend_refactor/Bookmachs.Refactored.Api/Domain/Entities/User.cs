@@ -9,6 +9,9 @@ public class User
     public string Email { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? LastName { get; set; }
+    public string? ProfileName { get; set; }
+    public string? Username { get; set; }
+    public string? Bio { get; set; }
     
     // Datos demográficos y de registro (Onboarding)
     public DateTime? BirthDate { get; set; }

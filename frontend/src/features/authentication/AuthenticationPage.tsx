@@ -90,6 +90,73 @@ export const AuthenticationPage: React.FC = () => {
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [avatarSuccess, setAvatarSuccess] = useState<string | null>(null);
 
+  // Public profile editing states
+  const [isEditingPublicProfile, setIsEditingPublicProfile] = useState(false);
+  const [editProfileName, setEditProfileName] = useState('');
+  const [editUsername, setEditUsername] = useState('');
+  const [editBio, setEditBio] = useState('');
+  const [savingPublicProfile, setSavingPublicProfile] = useState(false);
+  const [publicProfileError, setPublicProfileError] = useState<string | null>(null);
+  const [publicProfileSuccess, setPublicProfileSuccess] = useState<string | null>(null);
+
+  const handleOpenEditPublicProfile = () => {
+    setEditProfileName(user?.profileName || '');
+    setEditUsername(user?.username || '');
+    setEditBio(user?.bio || '');
+    setPublicProfileError(null);
+    setPublicProfileSuccess(null);
+    setIsEditingPublicProfile(true);
+  };
+
+  const handleSavePublicProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalizedUsername = editUsername.trim().replace(/^@+/, '').toLowerCase();
+    const trimmedBio = editBio.trim();
+    const trimmedProfileName = editProfileName.trim();
+
+    if (!user?.profileName && !trimmedProfileName) {
+      setPublicProfileError('El nombre del perfil es obligatorio.');
+      return;
+    }
+    if (trimmedProfileName.length > 30) {
+      setPublicProfileError('El nombre del perfil no puede superar los 30 caracteres.');
+      return;
+    }
+    if (!/^[a-z0-9._]{3,30}$/.test(normalizedUsername)) {
+      setPublicProfileError('El usuario (@) debe tener entre 3 y 30 caracteres (solo letras, números, puntos o guiones bajos).');
+      return;
+    }
+    if (trimmedBio.length > 150) {
+      setPublicProfileError('La presentación no puede superar los 150 caracteres.');
+      return;
+    }
+
+    setSavingPublicProfile(true);
+    setPublicProfileError(null);
+    setPublicProfileSuccess(null);
+
+    try {
+      const updated = await apiClient.put<any>('/auth/profile-details', {
+        profileName: user?.profileName ? user.profileName : trimmedProfileName,
+        username: normalizedUsername,
+        bio: trimmedBio,
+      });
+
+      updateUser({
+        profileName: updated.profileName,
+        username: updated.username,
+        bio: updated.bio,
+      });
+      setIsEditingPublicProfile(false);
+      setPublicProfileSuccess('Perfil público actualizado correctamente.');
+      setTimeout(() => setPublicProfileSuccess(null), 4000);
+    } catch (err: any) {
+      setPublicProfileError(err.message || 'No se pudo actualizar el perfil público.');
+    } finally {
+      setSavingPublicProfile(false);
+    }
+  };
+
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -497,6 +564,135 @@ export const AuthenticationPage: React.FC = () => {
                 <label className="profile-label">Nombre</label>
                 <div className="profile-value">{user.name}</div>
               </div>
+
+              <div>
+                <label className="profile-label">
+                  Nombre del perfil
+                  <span style={{ marginLeft: '6px', fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-secondary)' }}>
+                    (único e inmutable)
+                  </span>
+                </label>
+                <div className="profile-value">{user.profileName || 'Sin definir'}</div>
+              </div>
+
+              <div>
+                <label className="profile-label">Usuario</label>
+                <div className="profile-value">
+                  {user.username ? `@${user.username}` : 'Sin definir'}
+                </div>
+              </div>
+
+              <div>
+                <label className="profile-label">Presentación</label>
+                <div className="profile-value" style={{ whiteSpace: 'pre-wrap' }}>
+                  {user.bio || 'Sin presentación agregada.'}
+                </div>
+              </div>
+
+              {publicProfileSuccess && (
+                <div className="pref-success-alert">
+                  <i className="fa-solid fa-circle-check"></i> {publicProfileSuccess}
+                </div>
+              )}
+
+              {!isEditingPublicProfile ? (
+                <div>
+                  <button
+                    type="button"
+                    onClick={handleOpenEditPublicProfile}
+                    className="avatar-upload-btn"
+                    style={{ marginTop: '4px' }}
+                  >
+                    <i className="fa-solid fa-pen"></i> Editar perfil público
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleSavePublicProfile}
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.03)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: '12px',
+                    padding: '12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                  }}
+                >
+                  {publicProfileError && <div className="modal-error">{publicProfileError}</div>}
+
+                  {!user.profileName && (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                        <label className="profile-label">Nombre del perfil (único, luego no editable)</label>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{editProfileName.length}/30</span>
+                      </div>
+                      <input
+                        type="text"
+                        className="register-clean-input"
+                        value={editProfileName}
+                        maxLength={30}
+                        onChange={(e) => setEditProfileName(e.target.value)}
+                        placeholder="Ej: Sofía Lectora"
+                        required
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                      <label className="profile-label">Usuario (@)</label>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{editUsername.length}/30</span>
+                    </div>
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                      <span style={{ position: 'absolute', left: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>@</span>
+                      <input
+                        type="text"
+                        className="register-clean-input"
+                        style={{ paddingLeft: '28px', width: '100%' }}
+                        value={editUsername}
+                        maxLength={30}
+                        onChange={(e) => setEditUsername(e.target.value.replace(/^@+/, '').replace(/[^a-zA-Z0-9._]/g, '').toLowerCase())}
+                        placeholder="usuario"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                      <label className="profile-label">Presentación (opcional)</label>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{editBio.length}/150</span>
+                    </div>
+                    <textarea
+                      className="register-clean-input"
+                      style={{ minHeight: '72px', resize: 'vertical', paddingTop: '8px', width: '100%' }}
+                      value={editBio}
+                      maxLength={150}
+                      onChange={(e) => setEditBio(e.target.value)}
+                      placeholder="Cuéntale a otros lectores sobre tus gustos literarios..."
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                    <button
+                      type="button"
+                      className="cancel-btn"
+                      onClick={() => setIsEditingPublicProfile(false)}
+                      disabled={savingPublicProfile}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      className="save-book-btn"
+                      disabled={savingPublicProfile}
+                    >
+                      {savingPublicProfile ? 'Guardando...' : 'Guardar cambios'}
+                    </button>
+                  </div>
+                </form>
+              )}
 
               <div>
                 <label className="profile-label">Correo Electrónico</label>

@@ -20,6 +20,11 @@ public interface IAuthService
     Task<AuthResponseDto> RegisterAsync(string email, string password, string name, string documentoIdentidad, string pais, string telefono, CancellationToken cancellationToken = default);
     Task<bool> IsPhoneAvailableAsync(string phone, CancellationToken cancellationToken = default);
     Task<bool> IsEmailAvailableAsync(string email, CancellationToken cancellationToken = default);
+    Task<(bool ProfileNameAvailable, bool UsernameAvailable, string? Message)> CheckProfileAvailabilityAsync(
+        string? profileName,
+        string? username,
+        Guid? excludeUserId = null,
+        CancellationToken cancellationToken = default);
     Task<AuthResponseDto> RegisterOnboardingAsync(
         string email,
         string password,
@@ -33,6 +38,9 @@ public interface IAuthService
         bool termsAccepted,
         string? documentoIdentidad = null,
         string? pais = null,
+        string? profileName = null,
+        string? username = null,
+        string? bio = null,
         CancellationToken cancellationToken = default);
     Task<AuthResponseDto> CompleteOnboardingAsync(
         Guid userId,
@@ -42,11 +50,15 @@ public interface IAuthService
         string? gender,
         string? documentoIdentidad,
         string? pais,
+        string? profileName = null,
+        string? username = null,
+        string? bio = null,
         CancellationToken cancellationToken = default);
     Task<AuthResponseDto> LoginAsync(string email, string password, CancellationToken cancellationToken = default);
     Task<AuthResponseDto> GoogleLoginAsync(string googleSub, string email, string name, CancellationToken cancellationToken = default);
     Task<bool> SavePreferencesAsync(Guid userId, List<string> preferenceTags, CancellationToken cancellationToken = default);
     Task<AuthResponseDto> UpdateProfileAsync(Guid userId, string documentoIdentidad, string pais, string telefono, CancellationToken cancellationToken = default);
+    Task<AuthResponseDto> UpdateProfileDetailsAsync(Guid userId, string? profileName, string? username, string? bio, CancellationToken cancellationToken = default);
     Task<AuthResponseDto> UpdateAvatarAsync(Guid userId, string profileImageUrl, CancellationToken cancellationToken = default);
     Task<UserProfileDto> GetProfileAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<(bool Success, string Message)> RequestPasswordResetAsync(string email, CancellationToken cancellationToken = default);
@@ -189,6 +201,9 @@ public class AuthService : IAuthService
         bool termsAccepted,
         string? documentoIdentidad = null,
         string? pais = null,
+        string? profileName = null,
+        string? username = null,
+        string? bio = null,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(email))
@@ -208,6 +223,15 @@ public class AuthService : IAuthService
 
         if (!termsAccepted)
             throw new InvalidOperationException("Debes aceptar las condiciones de uso y políticas de privacidad para continuar.");
+
+        var (normalizedProfileName, normalizedUsername, normalizedBio) = await ValidateAndNormalizePublicProfileAsync(
+            profileName,
+            username,
+            bio,
+            requireProfileName: true,
+            requireUsername: true,
+            excludeUserId: null,
+            cancellationToken);
 
         var normalizedEmail = email.Trim().ToLowerInvariant();
         var existingEmail = await _dbContext.Users.AnyAsync(u => u.Email == normalizedEmail, cancellationToken);
@@ -238,6 +262,9 @@ public class AuthService : IAuthService
             Email = normalizedEmail,
             Name = fullName,
             LastName = lastName?.Trim(),
+            ProfileName = normalizedProfileName,
+            Username = normalizedUsername,
+            Bio = normalizedBio,
             BirthDate = birthDate,
             Gender = gender?.Trim(),
             Telefono = normalizedPhone,
@@ -290,6 +317,9 @@ public class AuthService : IAuthService
         string? gender,
         string? documentoIdentidad,
         string? pais,
+        string? profileName = null,
+        string? username = null,
+        string? bio = null,
         CancellationToken cancellationToken = default)
     {
         var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
@@ -308,8 +338,24 @@ public class AuthService : IAuthService
         if (!verifyResult.Verified)
             throw new InvalidOperationException(verifyResult.Message);
 
+        var effectiveProfileName = string.IsNullOrWhiteSpace(user.ProfileName) ? profileName : user.ProfileName;
+        var (normalizedProfileName, normalizedUsername, normalizedBio) = await ValidateAndNormalizePublicProfileAsync(
+            effectiveProfileName,
+            username ?? user.Username,
+            bio ?? user.Bio,
+            requireProfileName: string.IsNullOrWhiteSpace(user.ProfileName) && !string.IsNullOrWhiteSpace(profileName),
+            requireUsername: string.IsNullOrWhiteSpace(user.Username) && !string.IsNullOrWhiteSpace(username),
+            excludeUserId: userId,
+            cancellationToken);
+
         user.Telefono = normalizedPhone;
         user.IsPhoneVerified = true;
+        if (string.IsNullOrWhiteSpace(user.ProfileName) && !string.IsNullOrWhiteSpace(normalizedProfileName))
+            user.ProfileName = normalizedProfileName;
+        if (!string.IsNullOrWhiteSpace(normalizedUsername))
+            user.Username = normalizedUsername;
+        if (bio != null)
+            user.Bio = normalizedBio;
         if (birthDate.HasValue) user.BirthDate = birthDate;
         if (!string.IsNullOrWhiteSpace(gender)) user.Gender = gender;
         if (!string.IsNullOrWhiteSpace(documentoIdentidad)) user.DocumentoIdentidad = documentoIdentidad;
@@ -465,6 +511,188 @@ public class AuthService : IAuthService
         return true;
     }
 
+    public async Task<(bool ProfileNameAvailable, bool UsernameAvailable, string? Message)> CheckProfileAvailabilityAsync(
+        string? profileName,
+        string? username,
+        Guid? excludeUserId = null,
+        CancellationToken cancellationToken = default)
+    {
+        bool profileNameAvailable = true;
+        bool usernameAvailable = true;
+
+        if (!string.IsNullOrWhiteSpace(profileName))
+        {
+            var trimmedProfileName = profileName.Trim();
+            if (trimmedProfileName.Length > 30)
+            {
+                return (false, true, "El nombre del perfil no puede superar los 30 caracteres.");
+            }
+
+            var profileExists = await _dbContext.Users.AnyAsync(
+                u => (!excludeUserId.HasValue || u.Id != excludeUserId.Value)
+                    && u.ProfileName != null
+                    && u.ProfileName.ToLower() == trimmedProfileName.ToLower(),
+                cancellationToken);
+            if (profileExists)
+            {
+                profileNameAvailable = false;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(username))
+        {
+            var normalizedUsername = NormalizeUsername(username);
+            if (string.IsNullOrWhiteSpace(normalizedUsername) || normalizedUsername.Length < 3 || normalizedUsername.Length > 30 || !IsValidUsernameFormat(normalizedUsername))
+            {
+                return (profileNameAvailable, false, "El usuario (@) debe tener entre 3 y 30 caracteres y solo puede contener letras, números, puntos o guiones bajos.");
+            }
+
+            var usernameExists = await _dbContext.Users.AnyAsync(
+                u => (!excludeUserId.HasValue || u.Id != excludeUserId.Value)
+                    && u.Username != null
+                    && u.Username.ToLower() == normalizedUsername,
+                cancellationToken);
+            if (usernameExists)
+            {
+                usernameAvailable = false;
+            }
+        }
+
+        string? message = null;
+        if (!profileNameAvailable && !usernameAvailable)
+            message = "El nombre del perfil y el usuario (@) ya están en uso.";
+        else if (!profileNameAvailable)
+            message = "Este nombre del perfil ya está en uso. Por favor elige otro.";
+        else if (!usernameAvailable)
+            message = "Este usuario (@) ya está en uso. Por favor elige otro.";
+
+        return (profileNameAvailable, usernameAvailable, message);
+    }
+
+    public async Task<AuthResponseDto> UpdateProfileDetailsAsync(
+        Guid userId,
+        string? profileName,
+        string? username,
+        string? bio,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
+        if (user == null)
+        {
+            throw new KeyNotFoundException("Usuario no encontrado.");
+        }
+
+        // El nombre del perfil es único desde el registro inicial y no debe poder actualizarse una vez definido.
+        if (!string.IsNullOrWhiteSpace(user.ProfileName) &&
+            !string.IsNullOrWhiteSpace(profileName) &&
+            !string.Equals(user.ProfileName.Trim(), profileName.Trim(), StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("El nombre del perfil no puede modificarse después del registro inicial.");
+        }
+
+        var effectiveProfileName = string.IsNullOrWhiteSpace(user.ProfileName) ? profileName : user.ProfileName;
+
+        var (normalizedProfileName, normalizedUsername, normalizedBio) = await ValidateAndNormalizePublicProfileAsync(
+            effectiveProfileName,
+            username,
+            bio,
+            requireProfileName: string.IsNullOrWhiteSpace(user.ProfileName) && !string.IsNullOrWhiteSpace(profileName),
+            requireUsername: true,
+            excludeUserId: userId,
+            cancellationToken);
+
+        if (string.IsNullOrWhiteSpace(user.ProfileName) && !string.IsNullOrWhiteSpace(normalizedProfileName))
+        {
+            user.ProfileName = normalizedProfileName;
+        }
+
+        user.Username = normalizedUsername;
+        user.Bio = normalizedBio;
+
+        _dbContext.Users.Update(user);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var token = _jwtTokenGenerator.GenerateToken(user);
+        return MapToAuthResponse(user, token);
+    }
+
+    private async Task<(string? ProfileName, string? Username, string? Bio)> ValidateAndNormalizePublicProfileAsync(
+        string? profileName,
+        string? username,
+        string? bio,
+        bool requireProfileName,
+        bool requireUsername,
+        Guid? excludeUserId,
+        CancellationToken cancellationToken)
+    {
+        string? normalizedProfileName = string.IsNullOrWhiteSpace(profileName) ? null : profileName.Trim();
+        if (requireProfileName && string.IsNullOrWhiteSpace(normalizedProfileName))
+        {
+            throw new ArgumentException("El nombre del perfil es obligatorio.");
+        }
+        if (normalizedProfileName != null && normalizedProfileName.Length > 30)
+        {
+            throw new ArgumentException("El nombre del perfil no puede superar los 30 caracteres.");
+        }
+
+        string? normalizedUsername = string.IsNullOrWhiteSpace(username) ? null : NormalizeUsername(username);
+        if (requireUsername && string.IsNullOrWhiteSpace(normalizedUsername))
+        {
+            throw new ArgumentException("El usuario (@) es obligatorio.");
+        }
+        if (normalizedUsername != null)
+        {
+            if (normalizedUsername.Length < 3 || normalizedUsername.Length > 30 || !IsValidUsernameFormat(normalizedUsername))
+            {
+                throw new ArgumentException("El usuario (@) debe tener entre 3 y 30 caracteres y solo puede contener letras, números, puntos o guiones bajos.");
+            }
+        }
+
+        string? normalizedBio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim();
+        if (normalizedBio != null && normalizedBio.Length > 150)
+        {
+            throw new ArgumentException("La presentación no puede superar los 150 caracteres.");
+        }
+
+        if (normalizedProfileName != null)
+        {
+            var profileExists = await _dbContext.Users.AnyAsync(
+                u => (!excludeUserId.HasValue || u.Id != excludeUserId.Value)
+                    && u.ProfileName != null
+                    && u.ProfileName.ToLower() == normalizedProfileName.ToLower(),
+                cancellationToken);
+            if (profileExists)
+            {
+                throw new InvalidOperationException("Este nombre del perfil ya está en uso. Por favor elige otro.");
+            }
+        }
+
+        if (normalizedUsername != null)
+        {
+            var usernameExists = await _dbContext.Users.AnyAsync(
+                u => (!excludeUserId.HasValue || u.Id != excludeUserId.Value)
+                    && u.Username != null
+                    && u.Username.ToLower() == normalizedUsername,
+                cancellationToken);
+            if (usernameExists)
+            {
+                throw new InvalidOperationException("Este usuario (@) ya está en uso. Por favor elige otro.");
+            }
+        }
+
+        return (normalizedProfileName, normalizedUsername, normalizedBio);
+    }
+
+    private static string NormalizeUsername(string username)
+    {
+        return username.Trim().TrimStart('@').ToLowerInvariant();
+    }
+
+    private static bool IsValidUsernameFormat(string normalizedUsername)
+    {
+        return System.Text.RegularExpressions.Regex.IsMatch(normalizedUsername, "^[a-z0-9._]{3,30}$");
+    }
+
     public async Task<AuthResponseDto> UpdateProfileAsync(Guid userId, string documentoIdentidad, string pais, string telefono, CancellationToken cancellationToken = default)
     {
         var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
@@ -564,6 +792,9 @@ public class AuthService : IAuthService
             Email = user.Email,
             Name = user.Name,
             LastName = user.LastName,
+            ProfileName = user.ProfileName,
+            Username = user.Username,
+            Bio = user.Bio,
             BirthDate = user.BirthDate,
             Gender = user.Gender,
             IsPhoneVerified = user.IsPhoneVerified,
@@ -679,6 +910,9 @@ public class AuthService : IAuthService
             Email = user.Email,
             Name = user.Name,
             LastName = user.LastName,
+            ProfileName = user.ProfileName,
+            Username = user.Username,
+            Bio = user.Bio,
             BirthDate = user.BirthDate,
             Gender = user.Gender,
             IsPhoneVerified = user.IsPhoneVerified,

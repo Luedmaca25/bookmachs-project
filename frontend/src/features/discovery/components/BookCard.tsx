@@ -8,6 +8,9 @@ export interface BookCardData {
   author: string;
   condition: string;
   description?: string;
+  publicationDescription?: string;
+  ownerProfileName?: string;
+  ownerUsername?: string;
   imageUrl?: string;
   baseValue?: number;
   isInternalStock?: boolean;
@@ -91,12 +94,16 @@ export const BookCard: React.FC<BookCardProps> = ({
 
     const checkOverflow = () => {
       const el = descRef.current;
-      if (!el) return;
+      const pubTooLong = Boolean(book.publicationDescription && book.publicationDescription.length > 90);
+      if (!el) {
+        setHasMoreText(pubTooLong);
+        return;
+      }
 
       // Solo evaluamos el desborde cuando está en estado colapsado (2 líneas)
       if (!isDescriptionExpanded) {
         const isClamped = el.scrollHeight > el.clientHeight + 1;
-        setHasMoreText(isClamped);
+        setHasMoreText(isClamped || pubTooLong);
       }
     };
 
@@ -289,12 +296,45 @@ export const BookCard: React.FC<BookCardProps> = ({
           <h3>{book.title || 'Descubre Libros'}</h3>
           <span className="book-author">Autor: {book.author || 'Desconocido'}</span>
 
+          {!book.isInternalStock && (book.ownerProfileName || book.ownerUsername) && (
+            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px', marginBottom: '4px' }}>
+              <i className="fa-solid fa-user" style={{ marginRight: '5px' }}></i>
+              Publicado por{' '}
+              {book.ownerProfileName && <strong>{book.ownerProfileName}</strong>}
+              {book.ownerUsername && (
+                <span style={{ marginLeft: book.ownerProfileName ? '5px' : 0, color: 'var(--neon, #B6FF00)' }}>
+                  @{book.ownerUsername}
+                </span>
+              )}
+            </div>
+          )}
+
           <p
             ref={descRef}
             className={`book-desc ${isDescriptionExpanded ? 'expanded' : ''}`}
           >
             {book.description || 'Encuentra tu próximo match.'}
           </p>
+
+          {book.publicationDescription && (
+            <div
+              style={{
+                marginTop: '6px',
+                padding: '6px 10px',
+                borderRadius: '8px',
+                background: 'rgba(182, 255, 0, 0.08)',
+                borderLeft: '3px solid var(--neon, #B6FF00)',
+                fontSize: '0.8rem',
+                color: 'var(--text-primary)',
+                lineHeight: 1.35,
+                maxHeight: isDescriptionExpanded ? 'none' : '3.2em',
+                overflow: 'hidden',
+              }}
+            >
+              <i className="fa-solid fa-quote-left" style={{ marginRight: '6px', opacity: 0.7 }}></i>
+              {book.publicationDescription}
+            </div>
+          )}
 
           <div className="book-card-info-bottom-row">
             {hasMoreText && (

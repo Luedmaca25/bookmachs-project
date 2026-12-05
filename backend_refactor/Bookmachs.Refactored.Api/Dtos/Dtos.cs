@@ -8,6 +8,9 @@ public class AuthResponseDto
     public string Email { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? LastName { get; set; }
+    public string? ProfileName { get; set; }
+    public string? Username { get; set; }
+    public string? Bio { get; set; }
     public DateTime? BirthDate { get; set; }
     public string? Gender { get; set; }
     public bool IsPhoneVerified { get; set; }
@@ -29,6 +32,9 @@ public class UserProfileDto
     public string Email { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string? LastName { get; set; }
+    public string? ProfileName { get; set; }
+    public string? Username { get; set; }
+    public string? Bio { get; set; }
     public DateTime? BirthDate { get; set; }
     public string? Gender { get; set; }
     public bool IsPhoneVerified { get; set; }
@@ -98,6 +104,7 @@ public class BookDto
     public string Title { get; set; } = string.Empty;
     public string Author { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public string? PublicationDescription { get; set; }
     public string Condition { get; set; } = string.Empty;
     public string? Category { get; set; }
     public string? ImageUrl { get; set; }
@@ -106,6 +113,8 @@ public class BookDto
     public bool IsAvailable { get; set; }
     public bool IsFallbackCategory { get; set; }
     public Guid? OwnerId { get; set; }
+    public string? OwnerProfileName { get; set; }
+    public string? OwnerUsername { get; set; }
     public string ExchangeStatus { get; set; } = "Available";
     public bool IsDoubleExchangeCommitment { get; set; }
     public DateTime? DoubleExchangeCommitmentUntil { get; set; }

@@ -186,7 +186,10 @@ public class AuthController : ControllerBase
                 verificationChannel: request.VerificationChannel,
                 termsAccepted: request.TermsAccepted || true,
                 documentoIdentidad: request.DocumentoIdentidad,
-                pais: request.Pais);
+                pais: request.Pais,
+                profileName: request.ProfileName,
+                username: request.Username,
+                bio: request.Bio);
 
             return Ok(result);
         }
@@ -227,7 +230,10 @@ public class AuthController : ControllerBase
                 birthDate: request.BirthDate,
                 gender: request.Gender,
                 documentoIdentidad: request.DocumentoIdentidad,
-                pais: request.Pais);
+                pais: request.Pais,
+                profileName: request.ProfileName,
+                username: request.Username,
+                bio: request.Bio);
 
             return Ok(result);
         }
@@ -339,6 +345,73 @@ public class AuthController : ControllerBase
         catch (Exception ex)
         {
             return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("check-profile-availability")]
+    public async Task<ActionResult> CheckProfileAvailability([FromBody] CheckProfileAvailabilityRequest request)
+    {
+        if (request == null)
+        {
+            return BadRequest(new { message = "Solicitud inválida." });
+        }
+
+        Guid? excludeUserId = null;
+        var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (Guid.TryParse(userIdClaim, out var parsedId))
+        {
+            excludeUserId = parsedId;
+        }
+
+        var (profileNameAvailable, usernameAvailable, message) = await _authService.CheckProfileAvailabilityAsync(
+            request.ProfileName,
+            request.Username,
+            excludeUserId);
+
+        return Ok(new
+        {
+            profileNameAvailable,
+            usernameAvailable,
+            available = profileNameAvailable && usernameAvailable,
+            message
+        });
+    }
+
+    [Authorize]
+    [HttpPut("profile-details")]
+    public async Task<ActionResult<AuthResponseDto>> UpdateProfileDetails([FromBody] UpdateProfileDetailsRequest request)
+    {
+        var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdClaim) || !Guid.TryParse(userIdClaim, out var userId))
+        {
+            return Unauthorized("Usuario no identificado o no autenticado.");
+        }
+
+        if (request == null)
+        {
+            return BadRequest(new { message = "Los datos de perfil son obligatorios." });
+        }
+
+        try
+        {
+            var result = await _authService.UpdateProfileDetailsAsync(
+                userId,
+                request.ProfileName,
+                request.Username,
+                request.Bio);
+            return Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
         }
     }
 
@@ -482,6 +555,9 @@ public class RegisterRequest
     public bool TermsAccepted { get; set; }
     public string? DocumentoIdentidad { get; set; }
     public string? Pais { get; set; }
+    public string? ProfileName { get; set; }
+    public string? Username { get; set; }
+    public string? Bio { get; set; }
 }
 
 public class CheckPhoneRequest
@@ -514,6 +590,9 @@ public class CompleteOnboardingRequest
     public string? Gender { get; set; }
     public string? DocumentoIdentidad { get; set; }
     public string? Pais { get; set; }
+    public string? ProfileName { get; set; }
+    public string? Username { get; set; }
+    public string? Bio { get; set; }
 }
 
 public class LoginRequest
@@ -550,4 +629,17 @@ public class ResetPasswordRequest
     public string Email { get; set; } = string.Empty;
     public string Token { get; set; } = string.Empty;
     public string NewPassword { get; set; } = string.Empty;
+}
+
+public class CheckProfileAvailabilityRequest
+{
+    public string? ProfileName { get; set; }
+    public string? Username { get; set; }
+}
+
+public class UpdateProfileDetailsRequest
+{
+    public string? ProfileName { get; set; }
+    public string? Username { get; set; }
+    public string? Bio { get; set; }
 }

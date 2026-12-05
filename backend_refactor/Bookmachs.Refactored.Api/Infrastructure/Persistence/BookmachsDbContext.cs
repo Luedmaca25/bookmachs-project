@@ -34,6 +34,15 @@ public class BookmachsDbContext : DbContext
             entity.HasIndex(u => u.Email).IsUnique();
             entity.Property(u => u.Name).IsRequired().HasMaxLength(100);
             entity.Property(u => u.LastName).HasMaxLength(100);
+            entity.Property(u => u.ProfileName).HasMaxLength(30).IsRequired(false);
+            entity.HasIndex(u => u.ProfileName)
+                .IsUnique()
+                .HasFilter("[ProfileName] IS NOT NULL AND [ProfileName] <> ''");
+            entity.Property(u => u.Username).HasMaxLength(30).IsRequired(false);
+            entity.HasIndex(u => u.Username)
+                .IsUnique()
+                .HasFilter("[Username] IS NOT NULL AND [Username] <> ''");
+            entity.Property(u => u.Bio).HasMaxLength(150).IsRequired(false);
             entity.Property(u => u.DocumentoIdentidad).HasMaxLength(50).IsRequired(false);
             entity.Property(u => u.Pais).HasMaxLength(50).IsRequired(false);
             entity.Property(u => u.Telefono).HasMaxLength(30).IsRequired(false);
@@ -54,6 +63,7 @@ public class BookmachsDbContext : DbContext
             entity.HasKey(b => b.Id);
             entity.Property(b => b.Title).IsRequired().HasMaxLength(200);
             entity.Property(b => b.Author).IsRequired().HasMaxLength(100);
+            entity.Property(b => b.PublicationDescription).HasMaxLength(2200).IsRequired(false);
             entity.Property(b => b.Condition).IsRequired().HasMaxLength(20);
             entity.Property(b => b.Category).HasMaxLength(100);
             entity.Property(b => b.BaseValue).HasPrecision(18, 2);

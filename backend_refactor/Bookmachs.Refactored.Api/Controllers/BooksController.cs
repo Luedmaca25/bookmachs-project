@@ -103,7 +103,8 @@ public class BooksController : ControllerBase
                 request.Category,
                 request.BaseValue,
                 fileStream,
-                request.CoverImage.FileName
+                request.CoverImage.FileName,
+                request.PublicationDescription
             );
             return Ok(result);
         }
@@ -541,6 +542,7 @@ public class UploadBookRequest
     public string Title { get; set; } = string.Empty;
     public string Author { get; set; } = string.Empty;
     public string? Description { get; set; }
+    public string? PublicationDescription { get; set; }
     public string Condition { get; set; } = "Excelente";
     public string? Category { get; set; }
     public decimal BaseValue { get; set; } = 0.00m;

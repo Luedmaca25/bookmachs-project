@@ -76,6 +76,10 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.Property<Guid?>("OwnerId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("PublicationDescription")
+                        .HasMaxLength(2200)
+                        .HasColumnType("nvarchar(2200)");
+
                     b.Property<Guid?>("ReservedByUserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -439,6 +443,10 @@ namespace Bookmachs.Refactored.Api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Bio")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.Property<DateTime?>("BirthDate")
                         .HasColumnType("datetime2");
 
@@ -524,6 +532,10 @@ namespace Bookmachs.Refactored.Api.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("ProfileName")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("Role")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -553,6 +565,10 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.Property<DateTime?>("UnlimitedLikesUntil")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Username")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
@@ -561,9 +577,17 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.HasIndex("GoogleSub")
                         .HasFilter("[GoogleSub] IS NOT NULL");
 
+                    b.HasIndex("ProfileName")
+                        .IsUnique()
+                        .HasFilter("[ProfileName] IS NOT NULL AND [ProfileName] <> ''");
+
                     b.HasIndex("Telefono")
                         .IsUnique()
                         .HasFilter("[Telefono] IS NOT NULL AND [Telefono] <> ''");
+
+                    b.HasIndex("Username")
+                        .IsUnique()
+                        .HasFilter("[Username] IS NOT NULL AND [Username] <> ''");
 
                     b.ToTable("Users");
                 });

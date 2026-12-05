@@ -6,6 +6,9 @@ export interface User {
   email: string;
   name: string;
   lastName?: string;
+  profileName?: string;
+  username?: string;
+  bio?: string;
   birthDate?: string;
   gender?: string;
   documentoIdentidad?: string;

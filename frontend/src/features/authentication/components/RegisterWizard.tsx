@@ -99,12 +99,16 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
 }) => {
   const { user, login: loginAction } = useAuthStore();
 
-  // Paso inicial: si es usuario de Google completando perfil, arranca en el paso 3 (Nacimiento)
-  const [step, setStep] = useState<number>(isGoogleCompletion ? 3 : 1);
+  // Paso inicial: si es usuario de Google completando perfil, arranca en 2.5 (Perfil público) si falta, o en 3 (Nacimiento)
+  const needsPublicProfile = !user?.profileName || !user?.username;
+  const [step, setStep] = useState<number>(isGoogleCompletion ? (needsPublicProfile ? 2.5 : 3) : 1);
 
   // Datos del formulario
   const [firstName, setFirstName] = useState(user?.name ? user.name.split(' ')[0] : '');
   const [lastName, setLastName] = useState(user?.lastName || (user?.name && user.name.split(' ').length > 1 ? user.name.split(' ').slice(1).join(' ') : ''));
+  const [profileName, setProfileName] = useState(user?.profileName || '');
+  const [username, setUsername] = useState(user?.username || '');
+  const [bio, setBio] = useState(user?.bio || '');
   const initialBirthDate = user?.birthDate ? user.birthDate.split('T')[0] : '';
   const [birthDate, setBirthDate] = useState(initialBirthDate);
   const [birthDay, setBirthDay] = useState(initialBirthDate ? (initialBirthDate.split('-')[2] || '') : '');
@@ -175,7 +179,7 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
                 // Ir a completar fecha de nacimiento, género y teléfono
                 setFirstName(profile.name?.split(' ')[0] || '');
                 setEmail(profile.email || '');
-                setStep(3);
+                setStep(!profile.profileName || !profile.username ? 2.5 : 3);
               }
             } catch (err: unknown) {
               setError(extractErrorMessage(err, 'Error al iniciar sesión con Google.'));
@@ -226,9 +230,17 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
       return;
     }
     if (step > 1) {
-      // Si es Google completion y está en el paso 3, cerrar o ir a login
-      if (isGoogleCompletion && step === 3) {
+      // Si es Google completion y está en su primer paso, volver a login
+      if (isGoogleCompletion && (step === 2.5 || (step === 3 && !needsPublicProfile))) {
         onGoToLogin();
+        return;
+      }
+      if (step === 2.5) {
+        setStep(2);
+        return;
+      }
+      if (step === 3) {
+        setStep(2.5);
         return;
       }
       if (isGoogleCompletion && step === 7) {
@@ -249,7 +261,59 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
       return;
     }
     setError(null);
-    setStep(3);
+    setStep(2.5);
+  };
+
+  // Validar y avanzar en Paso 2.5: Perfil Público (Nombre del perfil, @usuario, Presentación)
+  const handleStep2_5Submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedProfileName = profileName.trim();
+    const normalizedUsername = username.trim().replace(/^@+/, '').toLowerCase();
+    const trimmedBio = bio.trim();
+
+    if (!trimmedProfileName) {
+      setError('Por favor ingresa un nombre para tu perfil.');
+      return;
+    }
+    if (trimmedProfileName.length > 30) {
+      setError('El nombre del perfil no puede superar los 30 caracteres.');
+      return;
+    }
+    if (!normalizedUsername) {
+      setError('Por favor elige un nombre de usuario (@).');
+      return;
+    }
+    if (!/^[a-z0-9._]{3,30}$/.test(normalizedUsername)) {
+      setError('El usuario (@) debe tener entre 3 y 30 caracteres (solo letras, números, puntos o guiones bajos).');
+      return;
+    }
+    if (trimmedBio.length > 150) {
+      setError('La presentación no puede superar los 150 caracteres.');
+      return;
+    }
+
+    setError(null);
+    setLoading(true);
+    try {
+      const checkRes = await apiClient.post<{ available: boolean; message?: string }>('/auth/check-profile-availability', {
+        profileName: trimmedProfileName,
+        username: normalizedUsername,
+      });
+
+      if (!checkRes.available) {
+        setError(checkRes.message || 'El nombre del perfil o usuario (@) ya está en uso.');
+        return;
+      }
+
+      setProfileName(trimmedProfileName);
+      setUsername(normalizedUsername);
+      setBio(trimmedBio);
+      setStep(3);
+    } catch (err: unknown) {
+      setError(extractErrorMessage(err, 'No se pudo verificar la disponibilidad del perfil.'));
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Sincronizar foco cuando entra al paso 3
@@ -549,7 +613,10 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
           code: otpCode,
           birthDate: birthDate ? new Date(birthDate.includes('T') ? birthDate : `${birthDate}T12:00:00Z`).toISOString() : null,
           gender,
-          pais: selectedCountry.name
+          pais: selectedCountry.name,
+          profileName: profileName.trim() || undefined,
+          username: username.trim().replace(/^@+/, '').toLowerCase() || undefined,
+          bio: bio.trim() || undefined,
         });
 
         const token = localStorage.getItem('token') || '';
@@ -568,7 +635,10 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
           verificationCode: otpCode,
           verificationChannel: channel,
           termsAccepted: true,
-          pais: selectedCountry.name
+          pais: selectedCountry.name,
+          profileName: profileName.trim(),
+          username: username.trim().replace(/^@+/, '').toLowerCase(),
+          bio: bio.trim() || undefined,
         });
 
         localStorage.setItem('token', response.token);
@@ -732,6 +802,100 @@ export const RegisterWizard: React.FC<RegisterWizardProps> = ({
             <div className="register-footer-actions">
               <button type="submit" className="register-primary-btn">
                 Siguiente
+              </button>
+              <button type="button" className="register-link-btn" onClick={onGoToLogin}>
+                Ya tengo una cuenta
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* =========================================================================
+            PANTALLA 2.5: PERFIL PÚBLICO (Nombre del perfil, @usuario, Presentación)
+           ========================================================================= */}
+        {step === 2.5 && (
+          <form onSubmit={handleStep2_5Submit} className="register-step-screen">
+            <div className="register-step-header">
+              <h2 className="register-step-title">Tu perfil en la comunidad</h2>
+              <p className="register-step-subtitle">
+                Elige cómo te verán otros lectores al descubrir tus libros.
+              </p>
+            </div>
+
+            <div className="register-inputs-stack">
+              <div className="register-input-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    Nombre del perfil *
+                  </label>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                    {profileName.length}/30
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Ej: Sofía Lectora"
+                  className="register-clean-input"
+                  value={profileName}
+                  maxLength={30}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  autoFocus
+                  required
+                />
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '4px', display: 'block' }}>
+                  Es único y no podrás modificarlo después de crear tu cuenta.
+                </span>
+              </div>
+
+              <div className="register-input-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    Usuario (@) *
+                  </label>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                    {username.length}/30
+                  </span>
+                </div>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <span style={{ position: 'absolute', left: '14px', fontWeight: 700, color: 'var(--text-secondary)', pointerEvents: 'none' }}>
+                    @
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="sofia.lectora"
+                    className="register-clean-input"
+                    style={{ paddingLeft: '30px', width: '100%' }}
+                    value={username}
+                    maxLength={30}
+                    onChange={(e) => setUsername(e.target.value.replace(/^@+/, '').replace(/[^a-zA-Z0-9._]/g, '').toLowerCase())}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="register-input-group">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    Presentación (opcional)
+                  </label>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                    {bio.length}/150
+                  </span>
+                </div>
+                <textarea
+                  placeholder="Cuéntale brevemente a la comunidad qué te gusta leer..."
+                  className="register-clean-input"
+                  style={{ minHeight: '82px', resize: 'vertical', paddingTop: '10px' }}
+                  value={bio}
+                  maxLength={150}
+                  onChange={(e) => setBio(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="register-footer-actions">
+              <button type="submit" className="register-primary-btn" disabled={loading}>
+                {loading ? 'Verificando...' : 'Siguiente'}
               </button>
               <button type="button" className="register-link-btn" onClick={onGoToLogin}>
                 Ya tengo una cuenta
