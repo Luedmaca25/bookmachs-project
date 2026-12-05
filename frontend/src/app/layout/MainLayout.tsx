@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../../features/authentication/store/authStore';
+import { useSessionTracker } from '../../features/authentication/hooks/useSessionTracker';
 import { GlobalPremiumModal } from '../../features/subscriptions/components/GlobalPremiumModal';
 import { StepByStepTutorialModal } from '../../features/discovery/components/StepByStepTutorialModal';
 import { apiClient } from '../../lib/apiClient';
 
 export const MainLayout: React.FC = () => {
   const { user, isAuthenticated, login, logout } = useAuthStore();
+  useSessionTracker(Boolean(isAuthenticated && user));
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [premiumModalOpen, setPremiumModalOpen] = useState(false);

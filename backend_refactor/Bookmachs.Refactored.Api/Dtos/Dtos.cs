@@ -70,6 +70,10 @@ public class AdminUserDetailDto
     public string Role { get; set; } = "User";
     public bool IsBlocked { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? LastAccessAt { get; set; }
+    public int TotalSessionsCount { get; set; }
+    public double AverageSessionDurationSeconds { get; set; }
+    public int TotalTimeSpentSeconds { get; set; }
     public int BooksCount { get; set; }
     public System.Collections.Generic.List<string> Preferences { get; set; } = new System.Collections.Generic.List<string>();
 }

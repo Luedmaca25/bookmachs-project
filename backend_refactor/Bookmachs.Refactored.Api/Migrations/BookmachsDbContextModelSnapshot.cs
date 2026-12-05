@@ -151,6 +151,10 @@ namespace Bookmachs.Refactored.Api.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("PremiumProPlanPriceUsd")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("PriceAuthorSearches10")
                         .HasColumnType("decimal(18,2)");
 
@@ -484,6 +488,9 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.Property<bool>("IsSubscriptionCancelled")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("LastAccessAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("LastBonusGrantedAt")
                         .HasColumnType("datetime2");
 
@@ -661,6 +668,31 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.ToTable("UserPreferences");
                 });
 
+            modelBuilder.Entity("Bookmachs.Refactored.Api.Domain.Entities.UserSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("DurationSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "LastSeenAt");
+
+                    b.ToTable("UserSessions");
+                });
+
             modelBuilder.Entity("Bookmachs.Refactored.Api.Domain.Entities.Book", b =>
                 {
                     b.HasOne("Bookmachs.Refactored.Api.Domain.Entities.User", "Owner")
@@ -776,6 +808,17 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Bookmachs.Refactored.Api.Domain.Entities.UserSession", b =>
+                {
+                    b.HasOne("Bookmachs.Refactored.Api.Domain.Entities.User", "User")
+                        .WithMany("Sessions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Bookmachs.Refactored.Api.Domain.Entities.MasterPreferenceTag", b =>
                 {
                     b.Navigation("MappedCategories");
@@ -786,6 +829,8 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.Navigation("Books");
 
                     b.Navigation("Preferences");
+
+                    b.Navigation("Sessions");
 
                     b.Navigation("Subscriptions");
                 });

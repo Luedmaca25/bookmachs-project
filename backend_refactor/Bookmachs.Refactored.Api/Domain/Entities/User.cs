@@ -59,10 +59,12 @@ public class User
     public string Role { get; set; } = "User"; // User, Admin
     public bool IsBlocked { get; set; } = false;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? LastAccessAt { get; set; }
 
     // Relaciones
     public ICollection<Book> Books { get; set; } = new List<Book>();
     public ICollection<UserPreference> Preferences { get; set; } = new List<UserPreference>();
     public ICollection<Subscription> Subscriptions { get; set; } = new List<Subscription>();
+    public ICollection<UserSession> Sessions { get; set; } = new List<UserSession>();
 }
 

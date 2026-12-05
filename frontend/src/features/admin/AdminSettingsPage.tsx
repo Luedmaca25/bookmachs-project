@@ -79,9 +79,40 @@ interface AdminUserDetail {
   role: string;
   isBlocked: boolean;
   createdAt: string;
+  lastAccessAt?: string | null;
+  totalSessionsCount?: number;
+  averageSessionDurationSeconds?: number;
+  totalTimeSpentSeconds?: number;
   booksCount: number;
   preferences: string[];
 }
+
+const formatDurationSeconds = (seconds?: number | null): string => {
+  if (seconds == null || seconds <= 0) return '0 min';
+  const totalSec = Math.round(seconds);
+  if (totalSec < 60) return `${totalSec} s`;
+  const hours = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (hours > 0) {
+    return mins > 0 ? `${hours} h ${mins} min` : `${hours} h`;
+  }
+  return secs > 0 && mins < 5 ? `${mins} min ${secs} s` : `${mins} min`;
+};
+
+const formatLastAccess = (isoDate?: string | null): string => {
+  if (!isoDate) return 'Sin registro';
+  const normalized = /Z$|[+-]\d{2}:\d{2}$/.test(isoDate) ? isoDate : `${isoDate}Z`;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return 'Sin registro';
+  return date.toLocaleString('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
 
 export const AdminSettingsPage: React.FC = () => {
   const queryClient = useQueryClient();
@@ -780,6 +811,8 @@ export const AdminSettingsPage: React.FC = () => {
                       <th>Estatus</th>
                       <th>Libros</th>
                       <th>Registro</th>
+                      <th>Último acceso</th>
+                      <th>Tiempo de sesión</th>
                       <th className="admin-table-header-right">Acciones</th>
                     </tr>
                   </thead>
@@ -830,6 +863,25 @@ export const AdminSettingsPage: React.FC = () => {
                           <span className="admin-date-cell">
                             {new Date(u.createdAt).toLocaleDateString()}
                           </span>
+                        </td>
+                        <td>
+                          <span className="admin-date-cell">
+                            {formatLastAccess(u.lastAccessAt)}
+                          </span>
+                        </td>
+                        <td>
+                          {u.totalSessionsCount && u.totalSessionsCount > 0 ? (
+                            <div>
+                              <div className="admin-user-doc-cell">
+                                Prom: {formatDurationSeconds(u.averageSessionDurationSeconds)}
+                              </div>
+                              <div className="admin-user-country-cell">
+                                Total: {formatDurationSeconds(u.totalTimeSpentSeconds)} ({u.totalSessionsCount} {u.totalSessionsCount === 1 ? 'sesión' : 'sesiones'})
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="admin-user-country-cell">Sin actividad</span>
+                          )}
                         </td>
                         <td className="admin-table-header-right">
                           <div className="admin-table-actions-cell">
@@ -1137,6 +1189,38 @@ export const AdminSettingsPage: React.FC = () => {
                   <span className="admin-user-detail-label">Estado de Cuenta:</span>
                   <span className="admin-user-detail-val">
                     {selectedUserDetail.isBlocked ? '🔴 Bloqueada por Admin' : '🟢 Activo en Plataforma'}
+                  </span>
+                </div>
+
+                <div className="admin-user-detail-row">
+                  <span className="admin-user-detail-label">Último Acceso:</span>
+                  <span className="admin-user-detail-val">
+                    {formatLastAccess(selectedUserDetail.lastAccessAt)}
+                  </span>
+                </div>
+
+                <div className="admin-user-detail-row">
+                  <span className="admin-user-detail-label">Sesiones Registradas:</span>
+                  <span className="admin-user-detail-val">
+                    {selectedUserDetail.totalSessionsCount ?? 0}
+                  </span>
+                </div>
+
+                <div className="admin-user-detail-row">
+                  <span className="admin-user-detail-label">Tiempo Promedio / Sesión:</span>
+                  <span className="admin-user-detail-val">
+                    {selectedUserDetail.totalSessionsCount
+                      ? formatDurationSeconds(selectedUserDetail.averageSessionDurationSeconds)
+                      : 'Sin actividad'}
+                  </span>
+                </div>
+
+                <div className="admin-user-detail-row">
+                  <span className="admin-user-detail-label">Tiempo Total en Plataforma:</span>
+                  <span className="admin-user-detail-val">
+                    {selectedUserDetail.totalSessionsCount
+                      ? formatDurationSeconds(selectedUserDetail.totalTimeSpentSeconds)
+                      : 'Sin actividad'}
                   </span>
                 </div>
 

@@ -356,6 +356,10 @@ public class AuthService : IAuthService
             throw new UnauthorizedAccessException("Credenciales de inicio de sesión incorrectas.");
         }
 
+        user.LastAccessAt = DateTime.UtcNow;
+        _dbContext.Users.Update(user);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
         var token = _jwtTokenGenerator.GenerateToken(user);
 
         return MapToAuthResponse(user, token);
@@ -416,6 +420,10 @@ public class AuthService : IAuthService
                 await _dbContext.SaveChangesAsync(cancellationToken);
             }
         }
+
+        user.LastAccessAt = DateTime.UtcNow;
+        _dbContext.Users.Update(user);
+        await _dbContext.SaveChangesAsync(cancellationToken);
 
         var token = _jwtTokenGenerator.GenerateToken(user);
 
@@ -509,7 +517,8 @@ public class AuthService : IAuthService
         }
 
         var now = DateTime.UtcNow;
-        bool userModified = false;
+        user.LastAccessAt = now;
+        bool userModified = true;
 
         // 1. Validar y aplicar expiración automática de membresía Premium
         if (UserCycleHelper.CheckAndApplySubscriptionExpiration(user, now))

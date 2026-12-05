@@ -85,7 +85,7 @@ export const GuestMatchPremiumModal: React.FC<GuestMatchPremiumModalProps> = ({
               className="guest-limit-btn-bumble font-heading"
               onClick={handleGoToPremium}
             >
-              <i className="fa-solid fa-crown"></i> Pasar a Premium y Concretar
+              Conseguir más me gusta
             </button>
             <button
               type="button"

@@ -20,6 +20,7 @@ public class BookmachsDbContext : DbContext
     public DbSet<PreferenceCategoryMapping> PreferenceCategoryMappings { get; set; } = null!;
     public DbSet<TimelineEvent> TimelineEvents { get; set; } = null!;
     public DbSet<UserAddonPurchase> UserAddonPurchases { get; set; } = null!;
+    public DbSet<UserSession> UserSessions { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -214,6 +215,18 @@ public class BookmachsDbContext : DbContext
             entity.HasOne(a => a.User)
                 .WithMany()
                 .HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // --- Configuración de UserSession ---
+        modelBuilder.Entity<UserSession>(entity =>
+        {
+            entity.HasKey(s => s.Id);
+            entity.HasIndex(s => new { s.UserId, s.LastSeenAt });
+
+            entity.HasOne(s => s.User)
+                .WithMany(u => u.Sessions)
+                .HasForeignKey(s => s.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }
