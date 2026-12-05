@@ -568,9 +568,6 @@ export const AuthenticationPage: React.FC = () => {
               <div>
                 <label className="profile-label">
                   Nombre del perfil
-                  <span style={{ marginLeft: '6px', fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-secondary)' }}>
-                    (único e inmutable)
-                  </span>
                 </label>
                 <div className="profile-value">{user.profileName || 'Sin definir'}</div>
               </div>
@@ -674,7 +671,7 @@ export const AuthenticationPage: React.FC = () => {
                     />
                   </div>
 
-                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className="cancel-btn"
