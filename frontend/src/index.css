@@ -8917,12 +8917,22 @@ body.swipe-page-active .app-footer {
 }
 
 /* Authentication & Profile Page */
+.app-main:has(.auth-page-container) {
+  min-height: calc(100dvh - 68px);
+  justify-content: center;
+  overscroll-behavior-y: auto !important;
+}
+
 .auth-page-container {
   display: flex;
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  min-height: 70vh;
+  width: 100%;
+  flex: 1;
+  min-height: calc(100dvh - 180px);
+  overscroll-behavior-y: auto;
+  touch-action: pan-y;
 }
 
 .auth-page-container .modal-card {
@@ -8932,6 +8942,31 @@ body.swipe-page-active .app-footer {
   padding-left: 0 !important;
   padding-right: 0 !important;
   padding-bottom: 0 !important;
+  max-height: none !important;
+  height: auto !important;
+  overflow: visible !important;
+  overscroll-behavior: auto !important;
+  margin: 0 auto !important;
+}
+
+@media (max-width: 767px) {
+  .app-main:has(.auth-page-container) {
+    min-height: 100dvh;
+    padding: calc(68px + 1.25rem) 1rem calc(96px + env(safe-area-inset-bottom, 0px)) 1rem !important;
+    justify-content: flex-start;
+  }
+
+  .auth-page-container {
+    min-height: calc(100dvh - 68px - 96px - env(safe-area-inset-bottom, 0px));
+    justify-content: center;
+  }
+
+  .auth-page-container .modal-card {
+    max-height: none !important;
+    overflow: visible !important;
+    overscroll-behavior: auto !important;
+    margin: 0 !important;
+  }
 }
 
 .onboarding-page-wrapper {
@@ -11715,7 +11750,7 @@ body.swipe-page-active .app-footer {
 
   .guest-limit-modal-overlay .guest-limit-modal-card,
   .guest-limit-modal-card,
-  .modal-card {
+  .modal-overlay .modal-card {
     max-height: calc(100dvh - 2.5rem) !important;
     max-width: 100% !important;
     margin: auto 0 0 0 !important;
