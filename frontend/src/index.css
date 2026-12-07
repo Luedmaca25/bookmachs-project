@@ -396,11 +396,20 @@ p {
 }
 
 /* Tabs */
-.admin-tabs {
+.admin-tabs-wrapper {
+  position: relative;
   display: flex;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.4rem;
   border-bottom: 1px solid var(--border-color);
   padding-bottom: 0.5rem;
+}
+
+.admin-tabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 0.5rem;
   overflow-x: auto;
   white-space: nowrap;
   scroll-behavior: smooth;
@@ -409,6 +418,29 @@ p {
   /* Firefox */
   -ms-overflow-style: none;
   /* IE and Edge */
+}
+
+.admin-tabs-scroll-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card, #ffffff);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  transition: all 0.18s ease;
+  font-size: 0.85rem;
+}
+
+.admin-tabs-scroll-btn:hover {
+  background: var(--accent-primary, #0f9d58);
+  border-color: var(--accent-primary, #0f9d58);
+  color: #ffffff;
 }
 
 .admin-tabs::-webkit-scrollbar {
@@ -13117,8 +13149,23 @@ body.swipe-page-active .app-footer {
   color: #1a2621;
 }
 
-.tutorial-next-btn,
 .tutorial-finish-btn {
+  background: #fff;
+  color: #039415;
+  border: none;
+  padding: 0.75rem 1.4rem;
+  border-radius: 50px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all var(--transition-fast);
+  box-shadow: 0 4px 12px rgba(15, 157, 88, 0.25);
+}
+
+.tutorial-next-btn {
   background: var(--accent-primary);
   color: #ffffff;
   border: none;
@@ -13201,6 +13248,7 @@ body.swipe-page-active .app-footer {
   justify-content: center;
   background: #ffffff;
   overflow: hidden;
+  background-color: #039415;
 }
 
 .tutorial-single-image {
@@ -13217,6 +13265,7 @@ body.swipe-page-active .app-footer {
   border-top: 1px solid rgba(0, 0, 0, 0.06);
   display: flex;
   justify-content: center;
+  background-color: #039415;
 }
 
 .tutorial-image-footer .tutorial-finish-btn {
@@ -13314,6 +13363,11 @@ body.swipe-page-active .app-footer {
   transform: none !important;
   transition: all 0.15s ease !important;
   z-index: 20 !important;
+}
+
+.guest-limit-modal-card:has(div.tutorial-single-image-wrapper) .guest-limit-close-btn{
+  color: #039415 !important;
+  background-color: #fff !important;
 }
 
 .guest-limit-close-btn:hover {

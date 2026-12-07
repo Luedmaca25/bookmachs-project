@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/apiClient';
@@ -118,6 +118,44 @@ export const AdminSettingsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<'dashboard' | 'orders' | 'postventa' | 'users' | 'tags' | 'global' | 'logistics'>('dashboard');
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  // Control de scroll horizontal con flechas en .admin-tabs
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateTabsScrollState = useCallback(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateTabsScrollState();
+    const timer = setTimeout(updateTabsScrollState, 150);
+    window.addEventListener('resize', updateTabsScrollState);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', updateTabsScrollState);
+    };
+  }, [updateTabsScrollState]);
+
+  const scrollTabs = (direction: 'left' | 'right') => {
+    const el = tabsRef.current;
+    if (!el) return;
+    const offset = Math.max(240, Math.round(el.clientWidth * 0.6));
+    el.scrollBy({ left: direction === 'left' ? -offset : offset, behavior: 'smooth' });
+  };
+
+  const handleTabsWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = tabsRef.current;
+    if (!el) return;
+    if (el.scrollWidth > el.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    }
+  };
 
   // Estados para Modal de Edición de Gustos y Mapeos
   const [editingTag, setEditingTag] = useState<MasterPreferenceTag | null>(null);
@@ -414,49 +452,80 @@ export const AdminSettingsPage: React.FC = () => {
         <p>Control de intercambios, métricas de ventas por fecha, pedidos y ubicación, etiquetas de despacho y post venta.</p>
       </div>
 
-      <div className="admin-tabs">
-        <button 
-          className={`tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
-          onClick={() => setActiveTab('dashboard')}
+      <div className="admin-tabs-wrapper">
+        {canScrollLeft && (
+          <button
+            type="button"
+            className="admin-tabs-scroll-btn left"
+            onClick={() => scrollTabs('left')}
+            aria-label="Desplazar pestañas a la izquierda"
+            title="Ver pestañas anteriores"
+          >
+            <i className="fa-solid fa-chevron-left"></i>
+          </button>
+        )}
+
+        <div
+          ref={tabsRef}
+          className="admin-tabs"
+          onScroll={updateTabsScrollState}
+          onWheel={handleTabsWheel}
         >
-          <i className="fa-solid fa-chart-pie"></i> Métricas & Ventas
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
-          onClick={() => setActiveTab('orders')}
-        >
-          <i className="fa-solid fa-boxes-packing"></i> Intercambios (Pedidos)
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'postventa' ? 'active' : ''}`}
-          onClick={() => setActiveTab('postventa')}
-        >
-          <i className="fa-solid fa-headset"></i> Vista Post Venta
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
-          onClick={() => setActiveTab('users')}
-        >
-          <i className="fa-solid fa-users"></i> Gestión de Usuarios
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'tags' ? 'active' : ''}`}
-          onClick={() => setActiveTab('tags')}
-        >
-          <i className="fa-solid fa-tags"></i> Catálogo de Gustos & Mapeo
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'global' ? 'active' : ''}`}
-          onClick={() => setActiveTab('global')}
-        >
-          <i className="fa-solid fa-sliders"></i> Ajustes Generales
-        </button>
-        <button 
-          className={`tab-btn ${activeTab === 'logistics' ? 'active' : ''}`}
-          onClick={() => setActiveTab('logistics')}
-        >
-          <i className="fa-solid fa-store"></i> Envíos Presenciales
-        </button>
+          <button 
+            className={`tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
+            onClick={() => setActiveTab('dashboard')}
+          >
+            <i className="fa-solid fa-chart-pie"></i> Métricas & Ventas
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
+            onClick={() => setActiveTab('orders')}
+          >
+            <i className="fa-solid fa-boxes-packing"></i> Intercambios (Pedidos)
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'postventa' ? 'active' : ''}`}
+            onClick={() => setActiveTab('postventa')}
+          >
+            <i className="fa-solid fa-headset"></i> Vista Post Venta
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
+            onClick={() => setActiveTab('users')}
+          >
+            <i className="fa-solid fa-users"></i> Gestión de Usuarios
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'tags' ? 'active' : ''}`}
+            onClick={() => setActiveTab('tags')}
+          >
+            <i className="fa-solid fa-tags"></i> Catálogo de Gustos & Mapeo
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'global' ? 'active' : ''}`}
+            onClick={() => setActiveTab('global')}
+          >
+            <i className="fa-solid fa-sliders"></i> Ajustes Generales
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'logistics' ? 'active' : ''}`}
+            onClick={() => setActiveTab('logistics')}
+          >
+            <i className="fa-solid fa-store"></i> Envíos Presenciales
+          </button>
+        </div>
+
+        {canScrollRight && (
+          <button
+            type="button"
+            className="admin-tabs-scroll-btn right"
+            onClick={() => scrollTabs('right')}
+            aria-label="Desplazar pestañas a la derecha"
+            title="Ver más pestañas"
+          >
+            <i className="fa-solid fa-chevron-right"></i>
+          </button>
+        )}
       </div>
 
       <div className="admin-content">
