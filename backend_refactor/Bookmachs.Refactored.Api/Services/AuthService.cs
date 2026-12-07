@@ -843,7 +843,7 @@ public class AuthService : IAuthService
         _cacheService.Set(cacheKey, user.Email, TimeSpan.FromHours(1));
 
         // Construir link dinámico apuntando al frontend
-        var baseUrl = _configuration["Frontend:BaseUrl"] ?? "http://localhost:5173";
+        var baseUrl = _configuration["Frontend:BaseUrl"] ?? "https://www.intercambialibros.cl";
         baseUrl = baseUrl.TrimEnd('/');
         var resetLink = $"{baseUrl}/recuperar-password?token={token}&email={Uri.EscapeDataString(user.Email)}";
 
