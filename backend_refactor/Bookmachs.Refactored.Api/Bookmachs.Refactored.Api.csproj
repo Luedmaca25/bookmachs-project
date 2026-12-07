@@ -23,4 +23,10 @@
     <PackageReference Include="TransbankSDK" Version="7.2.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Assets\logo-intercambialibros.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

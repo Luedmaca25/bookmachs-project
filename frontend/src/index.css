@@ -19054,3 +19054,428 @@ body.swipe-page-active .app-footer {
   color: #FFFFFF !important;
 }
 
+/* ==========================================================================
+   InventoryPage (/libreta) & Match Pass — Paleta Clara Oficial
+   ========================================================================== */
+.inventory-unavailable-badge {
+  background-color: #ef4444;
+  color: #ffffff;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.inventory-field-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.inventory-char-counter {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.inventory-book-item-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inventory-double-commitment-badge {
+  padding: 8px 12px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #b45309;
+  font-weight: 600;
+  cursor: not-allowed;
+  text-align: center;
+}
+
+.inventory-delete-book-btn {
+  width: 100%;
+  padding: 7px 12px;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 8px;
+  color: #dc2626;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.inventory-delete-book-btn:hover {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.matchpass-loading-state,
+.matchpass-empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+}
+
+.matchpass-loading-icon {
+  font-size: 2rem;
+  color: var(--accent-primary);
+  margin-bottom: 0.75rem;
+}
+
+.matchpass-empty-icon {
+  font-size: 3rem;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+}
+
+.matchpass-empty-desc {
+  max-width: 480px;
+  margin: 0 auto;
+  color: var(--text-secondary);
+}
+
+.matchpass-locked-banner {
+  background: var(--bg-card);
+  border-radius: 16px;
+  padding: 1.75rem;
+  color: var(--text-primary);
+  margin-bottom: 2rem;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.matchpass-locked-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #fffbeb;
+  border: 1px solid #f59e0b;
+  color: #b45309;
+  padding: 0.35rem 0.85rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.75rem;
+}
+
+.matchpass-locked-title {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0 0 0.5rem;
+}
+
+.matchpass-locked-desc {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  max-width: 620px;
+  margin: 0 auto 1.5rem;
+  line-height: 1.5;
+}
+
+.matchpass-locked-actions {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.matchpass-btn-premium {
+  padding: 0.75rem 1.5rem;
+  border-radius: 10px;
+  border: none;
+  background: var(--gradient-accent);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.matchpass-btn-premium:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.matchpass-btn-pass {
+  padding: 0.75rem 1.25rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-input);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.matchpass-btn-pass:hover {
+  background: #e6efea;
+  border-color: var(--accent-primary);
+}
+
+.matchpass-unlocked-banner {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  color: #065f46;
+  margin-bottom: 1.75rem;
+  border: 1px solid #a7f3d0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.matchpass-unlocked-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.matchpass-unlocked-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.matchpass-unlocked-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.matchpass-unlocked-subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #047857;
+}
+
+.matchpass-unlocked-count {
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #ffffff;
+  padding: 0.35rem 0.85rem;
+  border-radius: 20px;
+  border: 1px solid #a7f3d0;
+}
+
+.matchpass-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1.5rem;
+  position: relative;
+}
+
+.matchpass-card {
+  background: var(--bg-card);
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: default;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+
+.matchpass-card.is-blurred {
+  cursor: pointer;
+}
+
+.matchpass-card-origin {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.matchpass-card-origin.user-like {
+  background: #fdf2f8;
+  color: #db2777;
+}
+
+.matchpass-card-origin.catalog-pick {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.matchpass-card-cover {
+  height: 240px;
+  background: var(--bg-surface);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.matchpass-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: filter 0.3s ease;
+}
+
+.matchpass-card-img.is-blurred {
+  filter: blur(16px);
+  transform: scale(1.15);
+}
+
+.matchpass-card-placeholder {
+  color: var(--text-muted);
+  font-size: 2.5rem;
+}
+
+.matchpass-card-lock-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(247, 249, 248, 0.76);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--text-primary);
+  padding: 1rem;
+  text-align: center;
+}
+
+.matchpass-card-lock-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #f59e0b;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+  box-shadow: 0 4px 10px rgba(245, 158, 11, 0.35);
+}
+
+.matchpass-card-lock-text {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-primary);
+}
+
+.matchpass-card-body {
+  padding: 1rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.matchpass-card-tags {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.matchpass-tag-condition {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.matchpass-tag-category {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: var(--accent-primary);
+  font-weight: 600;
+}
+
+.matchpass-card-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 0.25rem;
+}
+
+.matchpass-card-title.is-blurred {
+  filter: blur(5px);
+  user-select: none;
+}
+
+.matchpass-card-author {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin: 0 0 0.75rem;
+}
+
+.matchpass-card-author.is-blurred {
+  filter: blur(4px);
+  user-select: none;
+}
+
+.matchpass-card-footer {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.matchpass-card-btn-unlock {
+  width: 100%;
+  padding: 0.55rem;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent-primary);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.matchpass-card-btn-exchange {
+  width: 100%;
+  padding: 0.55rem;
+  border-radius: 8px;
+  border: 1px solid var(--accent-primary);
+  background: #ecfdf5;
+  color: var(--accent-primary);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+

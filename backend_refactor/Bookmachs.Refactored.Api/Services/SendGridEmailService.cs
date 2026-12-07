@@ -127,6 +127,28 @@ public interface ISendGridEmailService
 
 public class SendGridEmailService : ISendGridEmailService
 {
+    private const string EmailLogoContentId = "logo-intercambialibros";
+    private const string EmailLogoFileName = "logo-intercambialibros.png";
+
+    private static readonly Lazy<string?> CachedLogoBase64 = new(() =>
+    {
+        var candidatePaths = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "Assets", EmailLogoFileName),
+            Path.Combine(Directory.GetCurrentDirectory(), "Assets", EmailLogoFileName)
+        };
+
+        foreach (var path in candidatePaths)
+        {
+            if (File.Exists(path))
+            {
+                return Convert.ToBase64String(File.ReadAllBytes(path));
+            }
+        }
+
+        return null;
+    });
+
     private readonly IConfiguration _configuration;
     private readonly ILogger<SendGridEmailService> _logger;
 
@@ -144,8 +166,12 @@ public class SendGridEmailService : ISendGridEmailService
         string bodyContentHtml,
         string? buttonText = null,
         string? buttonUrl = null,
-        bool allowUnsubscribe = true)
+        bool allowUnsubscribe = true,
+        string? logoSrc = null)
     {
+        var headerBrandHtml = !string.IsNullOrWhiteSpace(logoSrc)
+            ? $@"<img src='{logoSrc}' alt='Intercambialibros' width='220' style='display: block; width: 220px; max-width: 100%; height: auto; margin: 0 auto; border: 0;' />"
+            : @"<span style='font-size: 24px; font-weight: 800; color: #0F9D58; letter-spacing: -0.5px;'>Intercambialibros</span>";
         var buttonHtml = !string.IsNullOrWhiteSpace(buttonText) && !string.IsNullOrWhiteSpace(buttonUrl)
             ? $@"
               <table role='presentation' border='0' cellpadding='0' cellspacing='0' style='margin: 28px 0;'>
@@ -192,11 +218,11 @@ public class SendGridEmailService : ISendGridEmailService
           
           <!-- Encabezado con Identidad Oficial -->
           <tr>
-            <td style='padding: 28px 32px 20px; background-color: #0f172a; text-align: center;'>
-              <a href='https://www.intercambialibros.cl' target='_blank' style='text-decoration: none;'>
-                <span style='font-size: 24px; font-weight: 800; color: #22c55e; letter-spacing: -0.5px;'>📚 Intercambialibros</span>
+            <td style='padding: 24px 32px 20px; background-color: #ffffff; border-bottom: 1px solid #e1e8e4; text-align: center;'>
+              <a href='https://www.intercambialibros.cl' target='_blank' style='text-decoration: none; display: inline-block;'>
+                {headerBrandHtml}
               </a>
-              <div style='font-size: 12px; color: #94a3b8; margin-top: 4px; letter-spacing: 0.3px;'>Plataforma circular de lectura en Chile</div>
+              <div style='font-size: 12px; color: #4a5d55; margin-top: 8px; letter-spacing: 0.3px;'>Plataforma circular de lectura en Chile</div>
             </td>
           </tr>
 
@@ -259,7 +285,13 @@ public class SendGridEmailService : ISendGridEmailService
 
         try
         {
-            var html = BuildBaseEmailLayout(preheader, subject, bodyContentHtml, buttonText, buttonUrl, allowUnsubscribe);
+            var configuredLogoUrl = _configuration["SendGrid:LogoUrl"];
+            var inlineLogoBase64 = string.IsNullOrWhiteSpace(configuredLogoUrl) ? CachedLogoBase64.Value : null;
+            var logoSrc = !string.IsNullOrWhiteSpace(configuredLogoUrl)
+                ? configuredLogoUrl
+                : (!string.IsNullOrWhiteSpace(inlineLogoBase64) ? $"cid:{EmailLogoContentId}" : null);
+
+            var html = BuildBaseEmailLayout(preheader, subject, bodyContentHtml, buttonText, buttonUrl, allowUnsubscribe, logoSrc);
             var plainText = $"{subject}\n\n{bodyContentHtml.Replace("<br>", "\n").Replace("</p>", "\n\n")}\n\nIntercambialibros - Patronato 447, Recoleta, Santiago, Chile.";
 
             var client = new SendGridClient(apiKey);
@@ -268,6 +300,18 @@ public class SendGridEmailService : ISendGridEmailService
 
             var msg = MailHelper.CreateSingleEmail(from, to, subject, plainText, html);
             msg.AddCategory(category);
+
+            if (!string.IsNullOrWhiteSpace(inlineLogoBase64))
+            {
+                msg.AddAttachment(new Attachment
+                {
+                    Content = inlineLogoBase64,
+                    Type = "image/png",
+                    Filename = EmailLogoFileName,
+                    Disposition = "inline",
+                    ContentId = EmailLogoContentId
+                });
+            }
 
             // Rastreo de Desuscripción con tag nativo <%unsubscribe%>
             if (allowUnsubscribe)

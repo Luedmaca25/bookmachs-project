@@ -518,7 +518,7 @@ export const InventoryPage: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <h3 className="match-card-title">{item.bookTitle}</h3>
                         {item.isAvailable === false && (
-                          <span className="condition-badge condition-desgastado" style={{ backgroundColor: '#e74c3c', color: '#fff', fontSize: '0.75rem', padding: '2px 8px', borderRadius: '12px' }}>
+                          <span className="condition-badge condition-desgastado inventory-unavailable-badge">
                             <i className="fa-solid fa-triangle-exclamation"></i> No disponible
                           </span>
                         )}
@@ -678,9 +678,9 @@ export const InventoryPage: React.FC = () => {
                     </div>
 
                     <div className="inventory-field">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div className="inventory-field-header">
                         <label>Descripción de la publicación (opcional)</label>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                        <span className="inventory-char-counter">
                           {publicationDescription.length}/2200
                         </span>
                       </div>
@@ -760,7 +760,7 @@ export const InventoryPage: React.FC = () => {
                 }
 
                 return (
-                  <div key={book.id} className="inventory-book-item-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div key={book.id} className="inventory-book-item-wrapper">
                     <BookCard
                       book={{
                         id: book.id,
@@ -781,21 +781,8 @@ export const InventoryPage: React.FC = () => {
                     />
 
                     {isDoubleCommitmentActive ? (
-                      <div 
-                        style={{
-                          padding: '8px 12px',
-                          background: 'rgba(255, 215, 0, 0.08)',
-                          border: '1px solid rgba(255, 215, 0, 0.3)',
-                          borderRadius: '8px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '6px',
-                          fontSize: '11px',
-                          color: '#ffd700',
-                          cursor: 'not-allowed',
-                          textAlign: 'center'
-                        }}
+                      <div
+                        className="inventory-double-commitment-badge"
                         title={`Sujeto al compromiso de Intercambio Doble hasta el ${formattedUnlockDate}. No puede eliminarse de la libreta antes de transcurrir los 6 meses.`}
                       >
                         <i className="fa-solid fa-lock"></i>
@@ -805,22 +792,7 @@ export const InventoryPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleDeleteOfferedBook(book.id, book.title)}
-                        style={{
-                          width: '100%',
-                          padding: '7px 12px',
-                          background: 'rgba(239, 68, 68, 0.08)',
-                          border: '1px solid rgba(239, 68, 68, 0.3)',
-                          borderRadius: '8px',
-                          color: '#ef4444',
-                          fontSize: '12px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '6px',
-                          fontWeight: 600,
-                          transition: 'all 0.2s'
-                        }}
+                        className="inventory-delete-book-btn"
                         title="Eliminar este libro de tu libreta"
                       >
                         <i className="fa-solid fa-trash-can"></i>
@@ -921,15 +893,15 @@ export const InventoryPage: React.FC = () => {
       {activeTab === 'matchpass' && (
         <div className="tab-matchpass-content">
           {loadingMatchPass ? (
-            <div className="inventory-loading" style={{ textAlign: 'center', padding: '3rem 1rem' }}>
-              <i className="fa-solid fa-spinner fa-spin" style={{ fontSize: '2rem', color: '#10b981', marginBottom: '0.75rem' }}></i>
+            <div className="inventory-loading matchpass-loading-state">
+              <i className="fa-solid fa-spinner fa-spin matchpass-loading-icon"></i>
               <p>Cargando tu Match Pass...</p>
             </div>
           ) : !matchPassData || matchPassData.items.length === 0 ? (
-            <div className="empty-reservations-state" style={{ textAlign: 'center', padding: '3rem 1rem' }}>
-              <i className="fa-solid fa-heart-crack" style={{ fontSize: '3rem', color: '#9ca3af', marginBottom: '1rem' }}></i>
+            <div className="empty-reservations-state matchpass-empty-state">
+              <i className="fa-solid fa-heart-crack matchpass-empty-icon"></i>
               <h3>Aún no tienes actividad en Match Pass</h3>
-              <p style={{ maxWidth: '480px', margin: '0 auto', color: '#6b7280' }}>
+              <p className="matchpass-empty-desc">
                 Cuando otros usuarios den like a tus libros o se agreguen novedades de Ecolectura según tus preferencias, aparecerán aquí.
               </p>
             </div>
@@ -937,62 +909,21 @@ export const InventoryPage: React.FC = () => {
             <div>
               {/* HERO BANNER CUANDO ESTÁ BLOQUEADO (FREE / BORROSO) */}
               {matchPassData.isBlurred ? (
-                <div
-                  className="matchpass-locked-banner"
-                  style={{
-                    background: '#FFFFFF',
-                    borderRadius: '16px',
-                    padding: '1.75rem',
-                    color: '#ffffff',
-                    marginBottom: '2rem',
-                    boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.4)',
-                    border: '1px solid #334155',
-                    textAlign: 'center'
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      background: 'rgba(245, 158, 11, 0.2)',
-                      border: '1px solid #f59e0b',
-                      color: '#fbbf24',
-                      padding: '0.35rem 0.85rem',
-                      borderRadius: '20px',
-                      fontSize: '0.8rem',
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.5px',
-                      marginBottom: '0.75rem'
-                    }}
-                  >
+                <div className="matchpass-locked-banner">
+                  <div className="matchpass-locked-pill">
                     <i className="fa-solid fa-lock"></i> Contenido Exclusivo Desbloqueable
                   </div>
-                  <h2 style={{ fontSize: '1.65rem', fontWeight: 800, margin: '0 0 0.5rem' }}>
+                  <h2 className="matchpass-locked-title">
                     ¡{matchPassData.totalCount} usuarios y libros esperan por ti!
                   </h2>
-                  <p style={{ fontSize: '0.95rem', color: '#000000', maxWidth: '620px', margin: '0 auto 1.5rem', lineHeight: 1.5 }}>
+                  <p className="matchpass-locked-desc">
                     Descubre con exactitud quiénes dieron like a tus libros y accede a la selección de stock directo de Bookmachs para intercambiar al instante.
                   </p>
-                  <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                  <div className="matchpass-locked-actions">
                     <button
                       type="button"
                       onClick={() => setPremiumModalOpen(true)}
-                      style={{
-                        padding: '0.75rem 1.5rem',
-                        borderRadius: '10px',
-                        border: 'none',
-                        background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                        color: '#ffffff',
-                        fontWeight: 700,
-                        fontSize: '0.95rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        boxShadow: '0 4px 14px rgba(16, 185, 129, 0.4)'
-                      }}
+                      className="matchpass-btn-premium"
                     >
                       <i className="fa-solid fa-crown"></i>
                       <span>Pasar a Premium (Match Pass Incluido)</span>
@@ -1000,19 +931,7 @@ export const InventoryPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowBuyPassModal(true)}
-                      style={{
-                        padding: '0.75rem 1.25rem',
-                        borderRadius: '10px',
-                        border: '1px solid #64748b',
-                        background: 'rgba(255, 255, 255, 0.08)',
-                        color: '#000000',
-                        fontWeight: 600,
-                        fontSize: '0.95rem',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem'
-                      }}
+                      className="matchpass-btn-pass"
                     >
                       <i className="fa-solid fa-heart-circle-bolt"></i>
                       <span>Activar Match Pass 1 Semana ($2.990)</span>
@@ -1021,55 +940,32 @@ export const InventoryPage: React.FC = () => {
                 </div>
               ) : (
                 /* BANNER CUANDO TIENE ACCESO ACTIVO */
-                <div
-                  className="matchpass-unlocked-banner"
-                  style={{
-                    background: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)',
-                    borderRadius: '16px',
-                    padding: '1.25rem 1.5rem',
-                    color: '#065f46',
-                    marginBottom: '1.75rem',
-                    border: '1px solid #a7f3d0',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '1rem'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#10b981', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' }}>
+                <div className="matchpass-unlocked-banner">
+                  <div className="matchpass-unlocked-info">
+                    <div className="matchpass-unlocked-icon">
                       <i className="fa-solid fa-check"></i>
                     </div>
                     <div>
-                      <h4 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>
+                      <h4 className="matchpass-unlocked-title">
                         Match Pass Desbloqueado
                       </h4>
-                      <p style={{ margin: 0, fontSize: '0.85rem', color: '#047857' }}>
+                      <p className="matchpass-unlocked-subtitle">
                         {user?.isPremium ? 'Acceso total permanente con tu membresía Premium' : `Pase semanal activo ${matchPassData.matchPassExpiresAt ? `hasta el ${new Date(matchPassData.matchPassExpiresAt).toLocaleDateString('es-CL')}` : ''}`}
                       </p>
                     </div>
                   </div>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600, background: '#ffffff', padding: '0.35rem 0.85rem', borderRadius: '20px', border: '1px solid #a7f3d0' }}>
+                  <span className="matchpass-unlocked-count">
                     {matchPassData.totalCount} libros disponibles
                   </span>
                 </div>
               )}
 
               {/* GRILLA DE ITEMS DE MATCH PASS */}
-              <div
-                className={`matchpass-grid ${matchPassData.isBlurred ? 'matchpass-grid-blurred' : ''}`}
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
-                  gap: '1.5rem',
-                  position: 'relative'
-                }}
-              >
+              <div className={`matchpass-grid ${matchPassData.isBlurred ? 'matchpass-grid-blurred' : ''}`}>
                 {matchPassData.items.map((item, idx) => (
                   <div
                     key={`${item.bookId}-${idx}`}
-                    className="matchpass-card"
+                    className={`matchpass-card ${matchPassData.isBlurred ? 'is-blurred' : ''}`}
                     onClick={() => {
                       if (matchPassData.isBlurred) {
                         setShowBuyPassModal(true);
@@ -1077,101 +973,34 @@ export const InventoryPage: React.FC = () => {
                         navigate(`/catalogo?search=${encodeURIComponent(item.title)}`);
                       }
                     }}
-                    style={{
-                      background: '#ffffff',
-                      borderRadius: '16px',
-                      border: '1px solid #e5e7eb',
-                      overflow: 'hidden',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      cursor: matchPassData.isBlurred ? 'pointer' : 'default',
-                      boxShadow: '0 4px 10px rgba(0,0,0,0.05)',
-                      transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-                      position: 'relative'
-                    }}
                   >
                     {/* Badge superior de origen */}
-                    <div
-                      style={{
-                        padding: '0.4rem 0.75rem',
-                        background: item.sourceType === 'UserLike' ? '#fdf2f8' : '#eff6ff',
-                        color: item.sourceType === 'UserLike' ? '#db2777' : '#2563eb',
-                        fontSize: '0.75rem',
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.4rem'
-                      }}
-                    >
+                    <div className={`matchpass-card-origin ${item.sourceType === 'UserLike' ? 'user-like' : 'catalog-pick'}`}>
                       <i className={item.sourceType === 'UserLike' ? 'fa-solid fa-heart' : 'fa-solid fa-book'}></i>
                       <span>{item.sourceType === 'UserLike' ? `Le interesa: ${item.targetOfferedBookTitle}` : item.targetOfferedBookTitle}</span>
                     </div>
 
                     {/* Portada / Imagen con blur condicional */}
-                    <div
-                      style={{
-                        height: '240px',
-                        background: '#f3f4f6',
-                        position: 'relative',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        overflow: 'hidden'
-                      }}
-                    >
+                    <div className="matchpass-card-cover">
                       {item.imageUrl ? (
                         <img
                           src={getFileUrl(item.imageUrl)}
                           alt={item.title}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'cover',
-                            filter: matchPassData.isBlurred ? 'blur(16px)' : 'none',
-                            transform: matchPassData.isBlurred ? 'scale(1.15)' : 'none',
-                            transition: 'filter 0.3s ease'
-                          }}
+                          className={`matchpass-card-img ${matchPassData.isBlurred ? 'is-blurred' : ''}`}
                         />
                       ) : (
-                        <div style={{ color: '#9ca3af', fontSize: '2.5rem' }}>
+                        <div className="matchpass-card-placeholder">
                           <i className="fa-solid fa-book-open"></i>
                         </div>
                       )}
 
                       {/* Candado overlay si está en modo blurred */}
                       {matchPassData.isBlurred && (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            inset: 0,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            background: 'rgba(15, 23, 42, 0.45)',
-                            backdropFilter: 'blur(8px)',
-                            color: '#ffffff',
-                            padding: '1rem',
-                            textAlign: 'center'
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: '42px',
-                              height: '42px',
-                              borderRadius: '50%',
-                              background: '#f59e0b',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: '1.1rem',
-                              marginBottom: '0.5rem',
-                              boxShadow: '0 4px 10px rgba(0,0,0,0.3)'
-                            }}
-                          >
+                        <div className="matchpass-card-lock-overlay">
+                          <div className="matchpass-card-lock-icon">
                             <i className="fa-solid fa-lock"></i>
                           </div>
-                          <span style={{ fontSize: '0.78rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                          <span className="matchpass-card-lock-text">
                             Activar con Match Pass
                           </span>
                         </div>
@@ -1179,44 +1008,27 @@ export const InventoryPage: React.FC = () => {
                     </div>
 
                     {/* Info del libro / propuesta */}
-                    <div style={{ padding: '1rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '10px', background: '#f3f4f6', color: '#4b5563', fontWeight: 600 }}>
+                    <div className="matchpass-card-body">
+                      <div className="matchpass-card-tags">
+                        <span className="matchpass-tag-condition">
                           {item.condition}
                         </span>
                         {item.category && (
-                          <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '10px', background: '#ecfdf5', color: '#059669', fontWeight: 600 }}>
+                          <span className="matchpass-tag-category">
                             {item.category}
                           </span>
                         )}
                       </div>
 
-                      <h4
-                        style={{
-                          fontSize: '0.98rem',
-                          fontWeight: 700,
-                          color: '#1f2937',
-                          margin: '0 0 0.25rem',
-                          filter: matchPassData.isBlurred ? 'blur(5px)' : 'none',
-                          userSelect: matchPassData.isBlurred ? 'none' : 'auto'
-                        }}
-                      >
+                      <h4 className={`matchpass-card-title ${matchPassData.isBlurred ? 'is-blurred' : ''}`}>
                         {matchPassData.isBlurred ? 'Título Oculto Por Privacidad' : item.title}
                       </h4>
 
-                      <p
-                        style={{
-                          fontSize: '0.82rem',
-                          color: '#6b7280',
-                          margin: '0 0 0.75rem',
-                          filter: matchPassData.isBlurred ? 'blur(4px)' : 'none',
-                          userSelect: matchPassData.isBlurred ? 'none' : 'auto'
-                        }}
-                      >
+                      <p className={`matchpass-card-author ${matchPassData.isBlurred ? 'is-blurred' : ''}`}>
                         {matchPassData.isBlurred ? 'Autor Desconocido' : item.author}
                       </p>
 
-                      <div style={{ marginTop: 'auto', paddingTop: '0.5rem', borderTop: '1px solid #f3f4f6' }}>
+                      <div className="matchpass-card-footer">
                         {matchPassData.isBlurred ? (
                           <button
                             type="button"
@@ -1224,17 +1036,7 @@ export const InventoryPage: React.FC = () => {
                               e.stopPropagation();
                               setShowBuyPassModal(true);
                             }}
-                            style={{
-                              width: '100%',
-                              padding: '0.55rem',
-                              borderRadius: '8px',
-                              border: 'none',
-                              background: '#10b981',
-                              color: '#ffffff',
-                              fontSize: '0.82rem',
-                              fontWeight: 700,
-                              cursor: 'pointer'
-                            }}
+                            className="matchpass-card-btn-unlock"
                           >
                             <i className="fa-solid fa-lock-open"></i> Ver Detalles
                           </button>
@@ -1248,17 +1050,7 @@ export const InventoryPage: React.FC = () => {
                                 setActiveTab('offered');
                               }
                             }}
-                            style={{
-                              width: '100%',
-                              padding: '0.55rem',
-                              borderRadius: '8px',
-                              border: '1px solid #10b981',
-                              background: '#ecfdf5',
-                              color: '#059669',
-                              fontSize: '0.82rem',
-                              fontWeight: 700,
-                              cursor: 'pointer'
-                            }}
+                            className="matchpass-card-btn-exchange"
                           >
                             <i className="fa-solid fa-handshake"></i> Intercambiar Ahora
                           </button>
