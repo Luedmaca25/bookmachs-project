@@ -19989,5 +19989,250 @@ body.swipe-page-active .app-footer {
   background: #0b7a44;
 }
 
+/* ==========================================================================
+   Book Spotlight & Dimmer Control (Reference: evidencias/foco.jpeg)
+   ========================================================================== */
+.spotlight-stage-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.spotlight-vignette-overlay {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 80% 80% at 32% 32%,
+    rgba(0, 0, 0, 0) 28%,
+    rgba(20, 14, 6, 0.34) 100%
+  );
+  opacity: calc(var(--spotlight-level, 0) * 0.9);
+  transition: opacity 0.22s ease;
+}
+
+.spotlight-beam-overlay {
+  position: absolute;
+  top: -12%;
+  left: -10%;
+  width: 120%;
+  height: 115%;
+  background:
+    conic-gradient(
+      from 112deg at 14% 16%,
+      rgba(255, 232, 170, 0) 0deg,
+      rgba(255, 226, 150, 0.52) 14deg,
+      rgba(255, 241, 198, 0.68) 26deg,
+      rgba(255, 214, 128, 0.38) 40deg,
+      rgba(255, 214, 128, 0) 58deg,
+      rgba(255, 214, 128, 0) 360deg
+    ),
+    radial-gradient(
+      circle at 18% 18%,
+      rgba(255, 247, 214, 0.72) 0%,
+      rgba(253, 186, 116, 0.26) 24%,
+      rgba(253, 186, 116, 0) 58%
+    );
+  mix-blend-mode: screen;
+  opacity: var(--spotlight-level, 0);
+  transition: opacity 0.22s ease;
+}
+
+.spotlight-lamp-wrapper {
+  position: absolute;
+  top: -4px;
+  left: 6px;
+  width: 62px;
+  height: 62px;
+  z-index: 8;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.32));
+  transition: filter 0.22s ease, transform 0.22s ease;
+}
+
+.spotlight-stage-layer.is-lit .spotlight-lamp-wrapper {
+  filter: drop-shadow(0 6px 14px rgba(249, 115, 22, 0.45));
+}
+
+.spotlight-lamp-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Botón circular flotante de luz (debajo de Undo y Zoom) */
+.spotlight-control-anchor {
+  position: absolute;
+  top: 126px;
+  right: 14px;
+  z-index: 30;
+}
+
+.spotlight-control-anchor.no-undo {
+  top: 70px;
+}
+
+.spotlight-control-anchor.no-zoom {
+  top: 70px;
+}
+
+.spotlight-trigger-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.spotlight-trigger-btn.is-off {
+  color: #18181b;
+  border-color: #d4d4d8;
+}
+
+.spotlight-trigger-btn.is-off:hover {
+  background: #18181b;
+  color: #ffffff;
+  border-color: #18181b;
+  transform: scale(1.06);
+}
+
+.spotlight-trigger-btn.is-on {
+  color: #f97316;
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18), 0 4px 14px rgba(249, 115, 22, 0.28);
+}
+
+.spotlight-trigger-btn.is-on:hover {
+  background: #f97316;
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
+/* Popover Dimmer desplegable al clic */
+.spotlight-dimmer-popover {
+  position: absolute;
+  top: 50%;
+  right: 50px;
+  transform: translateY(-50%);
+  width: 215px;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  padding: 0.7rem 0.85rem;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  animation: fadeIn 0.16s ease;
+}
+
+.spotlight-dimmer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.spotlight-power-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.spotlight-power-pill.is-on {
+  background: #fff7ed;
+  color: #ea580c;
+  border: 1px solid #fdba74;
+}
+
+.spotlight-power-pill.is-off {
+  background: #f4f4f5;
+  color: #18181b;
+  border: 1px solid #d4d4d8;
+}
+
+.spotlight-dimmer-percent {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  min-width: 34px;
+  text-align: right;
+}
+
+.spotlight-dimmer-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.spotlight-step-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.spotlight-step-btn:hover {
+  background: #f97316;
+  border-color: #f97316;
+  color: #ffffff;
+}
+
+.spotlight-dimmer-range {
+  flex: 1;
+  width: 100%;
+  accent-color: #f97316;
+  cursor: pointer;
+  height: 6px;
+}
+
+@media (max-width: 767px) {
+  .spotlight-lamp-wrapper {
+    width: 54px;
+    height: 54px;
+    top: -3px;
+    left: 4px;
+  }
+
+  .spotlight-control-anchor {
+    top: 122px;
+    right: 14px;
+  }
+
+  .spotlight-dimmer-popover {
+    width: 200px;
+    right: 48px;
+  }
+}
+
+
 
 

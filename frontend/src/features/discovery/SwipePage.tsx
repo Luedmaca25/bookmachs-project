@@ -822,6 +822,7 @@ export const SwipePage: React.FC = () => {
               canUndo={currentBookIndex > 0 || swipedHistory.length > 0}
               onUndo={handleUndoClick}
               onOpenZoom={() => setIsZoomOpen(true)}
+              showSpotlightControl={true}
               isPremium={!!user?.isPremium}
               isDragging={isDragging}
               dragOffset={dragOffset}

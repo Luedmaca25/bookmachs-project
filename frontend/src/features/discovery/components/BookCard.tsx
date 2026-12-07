@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getFileUrl } from '../../../lib/formatters';
 import { BookConditionModal } from './BookConditionModal';
+import { BookSpotlightControl, BookSpotlightOverlay } from './BookSpotlight';
 
 export interface BookCardData {
   id: string;
@@ -38,6 +39,7 @@ interface BookCardProps {
   canUndo?: boolean;
   onUndo?: () => void;
   onOpenZoom?: () => void;
+  showSpotlightControl?: boolean;
   isPremium?: boolean;
   isMatchAnimation?: boolean;
   onTouchStart?: (e: React.TouchEvent) => void;
@@ -65,6 +67,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   canUndo = false,
   onUndo,
   onOpenZoom,
+  showSpotlightControl = false,
   isPremium = false,
   isMatchAnimation = false,
   onTouchStart,
@@ -80,10 +83,74 @@ export const BookCard: React.FC<BookCardProps> = ({
   const [isConditionModalOpen, setIsConditionModalOpen] = useState(false);
   const descRef = useRef<HTMLParagraphElement>(null);
 
-  // Al cambiar de libro, reiniciar el estado de expansión de sinopsis
+  // Estado del foco reflector con dimmer (inicia apagado por defecto)
+  const [spotlightOn, setSpotlightOn] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('bookmachs_spotlight_pref');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return Boolean(parsed.isOn);
+      }
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+    return false;
+  });
+  const [spotlightIntensity, setSpotlightIntensity] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('bookmachs_spotlight_pref');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.intensity === 'number') {
+          return Math.min(100, Math.max(0, parsed.intensity));
+        }
+      }
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+    return 75;
+  });
+  const [isDimmerOpen, setIsDimmerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!showSpotlightControl) return;
+    try {
+      localStorage.setItem(
+        'bookmachs_spotlight_pref',
+        JSON.stringify({ isOn: spotlightOn, intensity: spotlightIntensity })
+      );
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }, [showSpotlightControl, spotlightOn, spotlightIntensity]);
+
+  // Al cambiar de libro o iniciar arrastre, cerrar el popover del dimmer
   useEffect(() => {
     setIsDescriptionExpanded(false);
+    setIsDimmerOpen(false);
   }, [book.id]);
+
+  useEffect(() => {
+    if (isDragging && isDimmerOpen) {
+      setIsDimmerOpen(false);
+    }
+  }, [isDragging, isDimmerOpen]);
+
+  const handleToggleSpotlightPower = () => {
+    setSpotlightOn((prev) => {
+      const nextOn = !prev;
+      if (nextOn && spotlightIntensity === 0) {
+        setSpotlightIntensity(75);
+      }
+      return nextOn;
+    });
+  };
+
+  const handleChangeSpotlightIntensity = (nextIntensity: number) => {
+    const clamped = Math.min(100, Math.max(0, nextIntensity));
+    setSpotlightIntensity(clamped);
+    setSpotlightOn(clamped > 0);
+  };
 
   // Verificar si la descripción realmente excede las 2 líneas visibles
   useEffect(() => {
@@ -213,7 +280,25 @@ export const BookCard: React.FC<BookCardProps> = ({
         </button>
       )}
 
+      {/* Botón circular de foco + dimmer desplegable al clic */}
+      {showSpotlightControl && (
+        <BookSpotlightControl
+          isOn={spotlightOn}
+          intensity={spotlightIntensity}
+          isDimmerOpen={isDimmerOpen}
+          onToggleDimmerOpen={() => setIsDimmerOpen((prev) => !prev)}
+          onCloseDimmer={() => setIsDimmerOpen(false)}
+          onTogglePower={handleToggleSpotlightPower}
+          onChangeIntensity={handleChangeSpotlightIntensity}
+          positionClass={!onOpenZoom ? 'no-zoom' : !showUndoButton || !onUndo ? 'no-undo' : ''}
+        />
+      )}
+
       <div className="book-card-image-placeholder">
+        {/* Simulación de foco reflector esquinado y haz de luz */}
+        {showSpotlightControl && (
+          <BookSpotlightOverlay isOn={spotlightOn} intensity={spotlightIntensity} />
+        )}
         {/* Sellos dinámicos estilo Tinder circulares (Corazón 💚 / Equis ❌) */}
         <div
           className="swipe-stamp stamp-like"
