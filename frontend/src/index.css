@@ -19513,4 +19513,427 @@ body.swipe-page-active .app-footer {
   cursor: pointer;
 }
 
+/* ==========================================================================
+   Unified Navigation Drawer (Mobile & Desktop - Reference: evidencias/menu.jpeg)
+   ========================================================================== */
+.header-unified-actions {
+  display: flex !important;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.menu-drawer-panel {
+  width: min(94vw, 390px) !important;
+  max-width: 390px !important;
+  height: 100% !important;
+  background: #ffffff !important;
+  border-left: 1px solid #eef2f0 !important;
+  border-radius: 24px 0 0 24px;
+  padding: 1.25rem 1.35rem 1.5rem !important;
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.12);
+}
+
+.menu-drawer-header {
+  padding-bottom: 1rem !important;
+  border-bottom: none !important;
+  margin-bottom: 0.25rem !important;
+}
+
+.menu-drawer-logo {
+  height: 44px !important;
+  width: auto !important;
+}
+
+.menu-drawer-close-btn {
+  background: transparent !important;
+  color: #111827 !important;
+  font-size: 1.4rem !important;
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50% !important;
+}
+
+.menu-drawer-close-btn:hover {
+  background: #f3f4f6 !important;
+  color: #111827 !important;
+}
+
+.menu-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem !important;
+  padding-bottom: 0.5rem;
+}
+
+/* Tarjeta de Perfil */
+.menu-profile-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: #ffffff;
+  border: 1px solid #f0f4f2;
+  border-radius: 20px;
+  padding: 0.85rem 1rem;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+  width: 100%;
+  text-align: left;
+}
+
+.menu-profile-guest {
+  cursor: pointer;
+}
+
+.menu-profile-main {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  text-decoration: none;
+  color: inherit;
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-profile-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0f9d58 0%, #0b5c3d 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.menu-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.menu-profile-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.menu-profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.menu-profile-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-profile-verified {
+  color: #16a34a;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.menu-profile-sublink {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #374151;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 2px;
+}
+
+.menu-profile-sublink i {
+  font-size: 0.7rem;
+}
+
+.menu-profile-bell-btn {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: none;
+  background: #f3f4f6;
+  color: #111827;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.menu-profile-bell-btn:hover {
+  background: #e5e7eb;
+}
+
+.menu-profile-bell-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #ffffff;
+}
+
+/* Tus accesos directos */
+.menu-shortcuts-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid #f0f4f2;
+}
+
+.menu-shortcuts-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.menu-shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.menu-shortcut-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  text-decoration: none;
+  color: #111827;
+  min-width: 0;
+  width: 100%;
+}
+
+.menu-shortcut-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-width: 54px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #eef2f0;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0f9d58;
+  font-size: 1.15rem;
+  transition: all 0.18s ease;
+}
+
+.menu-shortcut-item:hover .menu-shortcut-box,
+.menu-shortcut-item.active .menu-shortcut-box {
+  background: #ecfdf5;
+  border-color: #bbf7d0;
+  box-shadow: 0 6px 16px rgba(15, 157, 88, 0.16);
+}
+
+.menu-shortcut-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+}
+
+.menu-shortcut-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #1f2937;
+  text-align: center;
+  line-height: 1.15;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+  .menu-drawer-panel {
+    padding: 1.1rem 1rem 1.25rem !important;
+  }
+
+  .menu-shortcuts-grid {
+    gap: 0.25rem;
+  }
+
+  .menu-shortcut-box {
+    max-width: 48px;
+    border-radius: 12px;
+    font-size: 1.05rem;
+  }
+
+  .menu-shortcut-label {
+    font-size: 0.6rem;
+    letter-spacing: -0.2px;
+  }
+}
+
+/* Lista principal de navegación */
+.menu-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.menu-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.68rem 0.5rem;
+  border-radius: 12px;
+  color: #111827;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.menu-nav-item:hover,
+.menu-nav-item.active {
+  background: #f4f8f6;
+  color: #0f9d58;
+}
+
+.menu-nav-icon {
+  width: 24px;
+  text-align: center;
+  font-size: 1.15rem;
+  color: #111827;
+}
+
+.menu-nav-item:hover .menu-nav-icon,
+.menu-nav-item.active .menu-nav-icon {
+  color: #0f9d58;
+}
+
+.menu-crown-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.25rem;
+}
+
+.menu-more-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-top: 0.25rem;
+  border-top: 1px dashed #e5e7eb;
+  margin-top: 0.25rem;
+}
+
+/* Botón píldora Ver más */
+.menu-more-btn {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 999px;
+  border: none;
+  background: #e6f4ea;
+  color: #0f9d58;
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.menu-more-btn:hover {
+  background: #d7eedd;
+}
+
+/* Botón inferior Cerrar Sesión / Ingresar */
+.menu-drawer-footer {
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+
+.menu-logout-pill-btn {
+  width: 100%;
+  height: 48px;
+  border-radius: 999px;
+  border: none;
+  background: #fdecec;
+  color: #dc2626;
+  font-size: 0.98rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.menu-logout-pill-btn:hover {
+  background: #fbdada;
+}
+
+.menu-login-pill-btn {
+  width: 100%;
+  height: 48px;
+  border-radius: 999px;
+  border: none;
+  background: #0f9d58;
+  color: #ffffff;
+  font-size: 0.98rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.menu-login-pill-btn:hover {
+  background: #0b7a44;
+}
+
+
 

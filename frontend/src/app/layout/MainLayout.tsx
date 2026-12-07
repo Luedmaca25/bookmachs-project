@@ -6,12 +6,14 @@ import { useSessionTracker } from '../../features/authentication/hooks/useSessio
 import { GlobalPremiumModal } from '../../features/subscriptions/components/GlobalPremiumModal';
 import { StepByStepTutorialModal } from '../../features/discovery/components/StepByStepTutorialModal';
 import { apiClient } from '../../lib/apiClient';
+import { getFileUrl } from '../../lib/formatters';
 
 export const MainLayout: React.FC = () => {
   const { user, isAuthenticated, login, logout } = useAuthStore();
   useSessionTracker(Boolean(isAuthenticated && user));
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [premiumModalOpen, setPremiumModalOpen] = useState(false);
   const [premiumModalInfo, setPremiumModalInfo] = useState<{ featureName?: string; icon?: string } | null>(null);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
@@ -32,18 +34,19 @@ export const MainLayout: React.FC = () => {
     refetchInterval: 60000,
   });
 
-  const hasPendingMatches = Boolean(
-    isAuthenticated &&
-    user &&
-    myMatches &&
-    myMatches.some(
-      (m) =>
-        m.paymentStatus?.toLowerCase() === 'pending' &&
-        m.isAvailable !== false &&
-        m.logisticsStatus?.toLowerCase() !== 'cancelled' &&
-        m.logisticsStatus?.toLowerCase() !== 'expired'
-    )
-  );
+  const pendingMatchesList =
+    isAuthenticated && user && myMatches
+      ? myMatches.filter(
+          (m) =>
+            m.paymentStatus?.toLowerCase() === 'pending' &&
+            m.isAvailable !== false &&
+            m.logisticsStatus?.toLowerCase() !== 'cancelled' &&
+            m.logisticsStatus?.toLowerCase() !== 'expired'
+        )
+      : [];
+
+  const pendingMatchesCount = pendingMatchesList.length;
+  const hasPendingMatches = pendingMatchesCount > 0;
 
   const needsOnboarding = isAuthenticated && (
     !user?.pais || 
@@ -172,86 +175,8 @@ export const MainLayout: React.FC = () => {
           </Link>
         </div>
 
-        {/* MENÚ DESKTOP (Pantallas > 768px) */}
-        <nav className="app-nav desktop-nav">
-          <button
-            type="button"
-            className="header-tutorial-pill-btn desktop-tutorial-pill"
-            onClick={() => setIsTutorialOpen(true)}
-            aria-label="Ver cómo funciona"
-            title="Ver cómo funciona"
-          >
-            <i className="fa-regular fa-circle-play tutorial-play-icon"></i>
-            <div className="tutorial-pill-text">
-              <span>Ver cómo</span>
-              <span>funciona</span>
-            </div>
-          </button>
-
-          <Link to="/" className="nav-link">Descubrir</Link>
-          
-          {isAuthenticated && user && (
-            <>
-              <Link 
-                to="/catalogo" 
-                className="nav-link"
-                onClick={(e) => {
-                  if (!user?.isPremium) {
-                    e.preventDefault();
-                    handleOpenPremiumModal('el Catálogo Avanzado', 'fa-solid fa-book');
-                  }
-                }}
-              >
-                Catálogo
-                {!user?.isPremium && (
-                  <span className="canva-crown-badge-inline" title="Función Premium">
-                    <i className="fa-solid fa-crown"></i>
-                  </span>
-                )}
-              </Link>
-              <Link to="/libreta" className="nav-link">Tu libreta</Link>
-              <Link to="/transacciones" className="nav-link">
-                Matches
-                {hasPendingMatches && (
-                  <span className="desktop-nav-time-badge" title="Tienes matches pendientes">
-                    <img src="/icons/icon-time.png" alt="Alerta pendiente" className="desktop-nav-time-img" />
-                  </span>
-                )}
-              </Link>
-            </>
-          )}
-          
-          <Link to="/planes" className="nav-link">Planes</Link>
-          
-          {isAuthenticated && user && (
-            <>
-              <Link to="/social" className="nav-link">Impacto</Link>
-              {user.role === 'Admin' && (
-                <Link to="/admin" className="nav-link">Configuración</Link>
-              )}
-              <Link to="/ayuda" className="nav-link">Ayuda</Link>
-            </>
-          )}
-          
-          {isAuthenticated && user ? (
-            <div className="user-nav-container">
-              <Link to="/auth" className="nav-link user-profile-link">
-                Mi perfil
-              </Link>
-              <button 
-                onClick={logout} 
-                className="nav-link logout-button-nav"
-              >
-                Salir
-              </button>
-            </div>
-          ) : (
-            <button onClick={handleGoToLogin} className="nav-link login-button">Ingresar</button>
-          )}
-        </nav>
-
-        {/* ACCIONES MÓVIL: PERFIL Y MENÚ HAMBURGUESA */}
-        <div className="header-mobile-actions">
+        {/* ACCIONES UNIFICADAS (MOBILE Y DESKTOP): TUTORIAL, PERFIL Y MENÚ HAMBURGUESA */}
+        <div className="header-mobile-actions header-unified-actions">
           <button
             type="button"
             className="header-tutorial-pill-btn"
@@ -273,9 +198,12 @@ export const MainLayout: React.FC = () => {
           >
             <i className="fa-solid fa-user"></i>
           </button>
-          <button 
+          <button
             className="mobile-hamburger-btn"
-            onClick={() => setMobileMenuOpen(true)}
+            onClick={() => {
+              setShowMoreMenu(false);
+              setMobileMenuOpen(true);
+            }}
             aria-label="Abrir menú de navegación"
           >
             <i className="fa-solid fa-bars"></i>
@@ -283,40 +211,171 @@ export const MainLayout: React.FC = () => {
         </div>
       </header>
 
-      {/* OVERLAY & PANEL OFFCANVAS MÓVIL (ESTILO BOOTSTRAP 5 - FUERA DEL HEADER PARA COBRIR 100% DE LA PANTALLA) */}
+      {/* PANEL MENÚ UNIFICADO (MOBILE Y DESKTOP) */}
       {mobileMenuOpen && (
         <div className="offcanvas-backdrop" onClick={() => setMobileMenuOpen(false)}>
-          <div className="offcanvas-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="offcanvas-header">
+          <div className="offcanvas-panel menu-drawer-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="offcanvas-header menu-drawer-header">
               <Link to="/" className="header-logo-link" onClick={() => setMobileMenuOpen(false)}>
-                <img src="/logo-intercambialibros.png" alt="Intercambialibros" className="brand-logo-img" />
+                <img src="/logo-intercambialibros.png" alt="Intercambialibros" className="brand-logo-img menu-drawer-logo" />
               </Link>
-              <button className="offcanvas-close-btn" onClick={() => setMobileMenuOpen(false)}>
+              <button
+                type="button"
+                className="offcanvas-close-btn menu-drawer-close-btn"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Cerrar menú"
+              >
                 <i className="fa-solid fa-xmark"></i>
               </button>
             </div>
 
-            <div className="offcanvas-body">
-              <button
-                type="button"
-                className="offcanvas-link offcanvas-tutorial-link"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setIsTutorialOpen(true);
-                }}
-              >
-                <i className="fa-regular fa-circle-play"></i> ¿Cómo funciona?
-              </button>
+            <div className="offcanvas-body menu-drawer-body">
+              {/* Tarjeta de Perfil */}
+              {isAuthenticated && user ? (
+                <div className="menu-profile-card">
+                  <Link to="/auth" className="menu-profile-main" onClick={() => setMobileMenuOpen(false)}>
+                    <div className="menu-profile-avatar">
+                      {user.profileImageUrl ? (
+                        <img src={getFileUrl(user.profileImageUrl)} alt={user.profileName || user.name} />
+                      ) : (
+                        <span>{(user.profileName || user.name || 'U').substring(0, 2).toUpperCase()}</span>
+                      )}
+                    </div>
+                    <div className="menu-profile-info">
+                      <div className="menu-profile-name-row">
+                        <span className="menu-profile-name">{user.profileName || user.name}</span>
+                        <i className="fa-solid fa-circle-check menu-profile-verified" title="Cuenta verificada"></i>
+                      </div>
+                      <span className="menu-profile-sublink">
+                        Ver mi perfil <i className="fa-solid fa-chevron-right"></i>
+                      </span>
+                    </div>
+                  </Link>
+                  <button
+                    type="button"
+                    className="menu-profile-bell-btn"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigate('/transacciones');
+                    }}
+                    aria-label="Notificaciones y matches"
+                    title="Matches y notificaciones"
+                  >
+                    <i className="fa-regular fa-bell"></i>
+                    {pendingMatchesCount > 0 && (
+                      <span className="menu-profile-bell-badge">
+                        {pendingMatchesCount > 9 ? '9+' : pendingMatchesCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              ) : (
+                <button type="button" className="menu-profile-card menu-profile-guest" onClick={handleGoToLogin}>
+                  <div className="menu-profile-main">
+                    <div className="menu-profile-avatar">
+                      <i className="fa-solid fa-user"></i>
+                    </div>
+                    <div className="menu-profile-info">
+                      <div className="menu-profile-name-row">
+                        <span className="menu-profile-name">Invitado</span>
+                      </div>
+                      <span className="menu-profile-sublink">
+                        Iniciar sesión o registrarme <i className="fa-solid fa-chevron-right"></i>
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              )}
 
-              <Link to="/" className="offcanvas-link" onClick={() => setMobileMenuOpen(false)}>
-                <i className="fa-solid fa-fire"></i> Descubrir
-              </Link>
+              {/* Tus accesos directos */}
+              <div className="menu-shortcuts-section">
+                <div className="menu-shortcuts-title">Tus accesos directos</div>
+                <div className="menu-shortcuts-grid">
+                  <Link
+                    to={isAuthenticated ? '/transacciones' : '/auth'}
+                    className={`menu-shortcut-item ${location.pathname === '/transacciones' ? 'active' : ''}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <span className="menu-shortcut-box">
+                      <i className="fa-solid fa-arrow-right-arrow-left"></i>
+                    </span>
+                    <span className="menu-shortcut-label">Intercambiar</span>
+                  </Link>
 
-              {isAuthenticated && user && (
-                <>
-                  <Link 
-                    to="/catalogo" 
-                    className="offcanvas-link"
+                  <Link
+                    to={isAuthenticated ? '/libreta?tab=offered' : '/auth'}
+                    className={`menu-shortcut-item ${location.pathname === '/libreta' && location.search.includes('offered') ? 'active' : ''}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <span className="menu-shortcut-box">
+                      <i className="fa-regular fa-heart"></i>
+                    </span>
+                    <span className="menu-shortcut-label">Mis libros</span>
+                  </Link>
+
+                  <Link
+                    to={isAuthenticated ? '/transacciones' : '/auth'}
+                    className="menu-shortcut-item"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <span className="menu-shortcut-box">
+                      <i className="fa-regular fa-calendar-check"></i>
+                      {hasPendingMatches && <span className="menu-shortcut-dot" />}
+                    </span>
+                    <span className="menu-shortcut-label">Matches</span>
+                  </Link>
+
+                  <Link
+                    to={isAuthenticated ? '/libreta?tab=liked' : '/auth'}
+                    className={`menu-shortcut-item ${location.pathname === '/libreta' && location.search.includes('liked') ? 'active' : ''}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <span className="menu-shortcut-box">
+                      <i className="fa-regular fa-bookmark"></i>
+                    </span>
+                    <span className="menu-shortcut-label">Guardados</span>
+                  </Link>
+
+                  <Link
+                    to={isAuthenticated ? '/social' : '/auth'}
+                    className={`menu-shortcut-item ${location.pathname === '/social' ? 'active' : ''}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <span className="menu-shortcut-box">
+                      <i className="fa-regular fa-clock"></i>
+                    </span>
+                    <span className="menu-shortcut-label">Recuerdos</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Lista principal de navegación */}
+              <div className="menu-nav-list">
+                <button
+                  type="button"
+                  className="menu-nav-item"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setIsTutorialOpen(true);
+                  }}
+                >
+                  <i className="fa-regular fa-circle-play menu-nav-icon"></i>
+                  <span>¿Cómo funciona?</span>
+                </button>
+
+                <Link
+                  to="/"
+                  className={`menu-nav-item ${location.pathname === '/' ? 'active' : ''}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <i className="fa-solid fa-fire menu-nav-icon"></i>
+                  <span>Descubrir</span>
+                </Link>
+
+                {isAuthenticated && user && (
+                  <Link
+                    to="/catalogo"
+                    className={`menu-nav-item ${location.pathname === '/catalogo' ? 'active' : ''}`}
                     onClick={(e) => {
                       setMobileMenuOpen(false);
                       if (!user?.isPremium) {
@@ -325,72 +384,125 @@ export const MainLayout: React.FC = () => {
                       }
                     }}
                   >
-                    <i className="fa-solid fa-book"></i>Catálogo
+                    <i className="fa-solid fa-book menu-nav-icon"></i>
+                    <span>Catálogo</span>
                     {!user?.isPremium && (
-                      <span className="canva-crown-badge-inline" title="Función Premium">
+                      <span className="menu-crown-badge" title="Función Premium">
                         <i className="fa-solid fa-crown"></i>
                       </span>
                     )}
                   </Link>
-                  <Link to="/libreta" className="offcanvas-link" onClick={() => setMobileMenuOpen(false)}>
-                    <i className="fa-solid fa-book-bookmark"></i> Tu libreta
-                  </Link>
-                  <Link to="/transacciones" className="offcanvas-link" onClick={() => setMobileMenuOpen(false)}>
-                    <i className="fa-solid fa-handshake"></i> Matches
-                    {hasPendingMatches && (
-                      <span className="offcanvas-time-badge" title="Tienes matches pendientes">
-                        <img src="/icons/icon-time.png" alt="Alerta pendiente" className="offcanvas-time-img" />
-                      </span>
-                    )}
-                  </Link>
-                </>
-              )}
+                )}
 
-              <Link to="/planes" className="offcanvas-link" onClick={() => setMobileMenuOpen(false)}>
-                <i className="fa-solid fa-tags"></i> Planes
-              </Link>
+                <Link
+                  to="/planes"
+                  className={`menu-nav-item ${location.pathname === '/planes' ? 'active' : ''}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <i className="fa-solid fa-tag menu-nav-icon"></i>
+                  <span>Planes</span>
+                </Link>
 
-              {isAuthenticated && user && (
-                <>
-                  <Link to="/social" className="offcanvas-link" onClick={() => setMobileMenuOpen(false)}>
-                    <i className="fa-solid fa-earth-americas"></i> Impacto
-                  </Link>
-                  {user.role === 'Admin' && (
-                    <Link to="/admin" className="offcanvas-link" onClick={() => setMobileMenuOpen(false)}>
-                      <i className="fa-solid fa-sliders"></i> Configuración
+                {isAuthenticated && user && (
+                  <>
+                    <Link
+                      to="/social"
+                      className={`menu-nav-item ${location.pathname === '/social' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <i className="fa-solid fa-leaf menu-nav-icon"></i>
+                      <span>Impacto</span>
                     </Link>
-                  )}
-                  <Link to="/ayuda" className="offcanvas-link" onClick={() => setMobileMenuOpen(false)}>
-                    <i className="fa-solid fa-shield-halved"></i> Ayuda y soporte
-                  </Link>
-                </>
+
+                    {user.role === 'Admin' && (
+                      <Link
+                        to="/admin"
+                        className={`menu-nav-item ${location.pathname === '/admin' ? 'active' : ''}`}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        <i className="fa-solid fa-sliders menu-nav-icon"></i>
+                        <span>Configuración</span>
+                      </Link>
+                    )}
+
+                    <Link
+                      to="/ayuda"
+                      className={`menu-nav-item ${location.pathname === '/ayuda' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <i className="fa-solid fa-shield-halved menu-nav-icon"></i>
+                      <span>Ayuda y soporte</span>
+                    </Link>
+                  </>
+                )}
+
+                {showMoreMenu && isAuthenticated && user && (
+                  <div className="menu-more-links">
+                    <Link
+                      to="/libreta"
+                      className="menu-nav-item"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <i className="fa-solid fa-book-bookmark menu-nav-icon"></i>
+                      <span>Tu libreta</span>
+                    </Link>
+                    <Link
+                      to="/libreta?tab=matchpass"
+                      className="menu-nav-item"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <i className="fa-solid fa-heart-circle-bolt menu-nav-icon"></i>
+                      <span>Match Pass</span>
+                    </Link>
+                    <Link
+                      to="/ayuda?v=community_rules"
+                      className="menu-nav-item"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <i className="fa-solid fa-scale-balanced menu-nav-icon"></i>
+                      <span>Normas de la comunidad</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              {/* Botón Ver más / Ver menos */}
+              {isAuthenticated && user && (
+                <button
+                  type="button"
+                  className="menu-more-btn"
+                  onClick={() => setShowMoreMenu((prev) => !prev)}
+                >
+                  <span>{showMoreMenu ? 'Ver menos' : 'Ver más'}</span>
+                  <i className={`fa-solid ${showMoreMenu ? 'fa-chevron-up' : 'fa-chevron-down'}`}></i>
+                </button>
               )}
 
-              {/* <div className="offcanvas-divider" /> */}
-
-              {isAuthenticated && user ? (
-                <div className="offcanvas-user-actions">
-                  <Link to="/auth" className="offcanvas-user-info" onClick={() => setMobileMenuOpen(false)}>
-                    Mi perfil
-                  </Link>
-                  <button 
+              {/* Botón inferior Cerrar Sesión / Ingresar */}
+              <div className="menu-drawer-footer">
+                {isAuthenticated && user ? (
+                  <button
+                    type="button"
                     onClick={() => {
                       logout();
                       setMobileMenuOpen(false);
-                    }} 
-                    className="offcanvas-logout-btn"
+                    }}
+                    className="menu-logout-pill-btn"
                   >
-                    <i className="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+                    <i className="fa-solid fa-right-from-bracket"></i>
+                    <span>Cerrar Sesión</span>
                   </button>
-                </div>
-              ) : (
-                <button
-                  className="offcanvas-login-btn"
-                  onClick={handleGoToLogin}
-                >
-                  <i className="fa-solid fa-right-to-bracket"></i> Ingresar
-                </button>
-              )}
+                ) : (
+                  <button
+                    type="button"
+                    className="menu-login-pill-btn"
+                    onClick={handleGoToLogin}
+                  >
+                    <i className="fa-solid fa-right-to-bracket"></i>
+                    <span>Ingresar</span>
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
