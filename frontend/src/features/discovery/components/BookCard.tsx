@@ -40,6 +40,7 @@ interface BookCardProps {
   onUndo?: () => void;
   onOpenZoom?: () => void;
   showSpotlightControl?: boolean;
+  allowCollapseInfo?: boolean;
   isPremium?: boolean;
   isMatchAnimation?: boolean;
   onTouchStart?: (e: React.TouchEvent) => void;
@@ -68,6 +69,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   onUndo,
   onOpenZoom,
   showSpotlightControl = false,
+  allowCollapseInfo = false,
   isPremium = false,
   isMatchAnimation = false,
   onTouchStart,
@@ -81,6 +83,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [hasMoreText, setHasMoreText] = useState(false);
   const [isConditionModalOpen, setIsConditionModalOpen] = useState(false);
+  const [isInfoCollapsed, setIsInfoCollapsed] = useState(false);
   const descRef = useRef<HTMLParagraphElement>(null);
 
   // Estado del foco reflector con dimmer (inicia apagado por defecto)
@@ -124,10 +127,11 @@ export const BookCard: React.FC<BookCardProps> = ({
     }
   }, [showSpotlightControl, spotlightOn, spotlightIntensity]);
 
-  // Al cambiar de libro o iniciar arrastre, cerrar el popover del dimmer
+  // Al cambiar de libro o iniciar arrastre, cerrar el popover del dimmer y mostrar la info del nuevo libro
   useEffect(() => {
     setIsDescriptionExpanded(false);
     setIsDimmerOpen(false);
+    setIsInfoCollapsed(false);
   }, [book.id]);
 
   useEffect(() => {
@@ -213,7 +217,7 @@ export const BookCard: React.FC<BookCardProps> = ({
 
   // La card exterior se mantiene fija sin clases de swipe que la muevan o desvanezcan
   const cleanClassName = className.replace(/swiped-right|swiped-left/g, '').trim();
-  const containerClassName = `book-swipe-card ${cleanClassName} ${isBlurred ? 'blurred-card' : ''}`;
+  const containerClassName = `book-swipe-card ${cleanClassName} ${isBlurred ? 'blurred-card' : ''} ${allowCollapseInfo && isInfoCollapsed ? 'info-collapsed' : ''}`;
   const imageSwipeClassName = `swipe-card-img ${isSwipedRight ? 'swiped-right' : ''} ${isSwipedLeft ? 'swiped-left' : ''}`;
 
   return (
@@ -370,8 +374,25 @@ export const BookCard: React.FC<BookCardProps> = ({
         )}
       </div>
 
-      <div className="book-card-floating-wrapper">
-        <div className="book-card-info">
+      <div className={`book-card-floating-wrapper ${allowCollapseInfo && isInfoCollapsed ? 'is-collapsed' : ''}`}>
+        <div className={`book-card-info ${allowCollapseInfo ? 'has-collapse-btn' : ''}`}>
+          {allowCollapseInfo && !isInfoCollapsed && (
+            <button
+              type="button"
+              className="book-card-collapse-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsInfoCollapsed(true);
+              }}
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              aria-label="Ocultar información del libro"
+              title="Ocultar información para ver portada completa"
+            >
+              <i className="fa-solid fa-chevron-down"></i>
+            </button>
+          )}
+
           {/* {book.isFallbackCategory && (
             <div className="fallback-category-badge">
               <i className="fa-solid fa-compass"></i> Recomendación de otra sección (Has completado tus preferencias)
@@ -516,6 +537,23 @@ export const BookCard: React.FC<BookCardProps> = ({
           )}
         </div>
       </div>
+
+      {allowCollapseInfo && isInfoCollapsed && (
+        <button
+          type="button"
+          className="book-card-expand-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            setIsInfoCollapsed(false);
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          aria-label="Mostrar información del libro"
+          title="Mostrar información del libro"
+        >
+          <i className="fa-solid fa-chevron-up"></i>
+        </button>
+      )}
 
       <BookConditionModal
         isOpen={isConditionModalOpen}

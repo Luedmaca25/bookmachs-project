@@ -20233,6 +20233,111 @@ body.swipe-page-active .app-footer {
   }
 }
 
+/* ==========================================================================
+   Book Card Info Collapse / Expand Button (Reference: evidencias/collapse.jpeg)
+   ========================================================================== */
+.book-card-info {
+  transition: opacity 0.22s ease, transform 0.22s ease, max-height 0.25s ease, padding 0.22s ease;
+}
+
+.book-card-info.has-collapse-btn h3 {
+  padding-right: 34px;
+}
+
+.book-card-collapse-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.92);
+  color: #374151;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  cursor: pointer;
+  z-index: 5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  transition: all 0.18s ease;
+}
+
+.book-card-collapse-btn:hover {
+  background: var(--accent-primary, #0f9d58);
+  border-color: var(--accent-primary, #0f9d58);
+  color: #ffffff;
+}
+
+.book-card-floating-wrapper.is-collapsed {
+  pointer-events: none;
+}
+
+.book-swipe-card .swipe-card-img,
+.book-swipe-card .book-fallback-icon-wrapper {
+  transition: transform var(--transition-normal), opacity var(--transition-normal), height 0.25s ease, top 0.25s ease;
+}
+
+.book-swipe-card.info-collapsed .swipe-card-img,
+.book-swipe-card.info-collapsed .book-fallback-icon-wrapper {
+  height: calc(100% - 24px);
+  top: 12px;
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+
+.book-swipe-card.info-collapsed:hover .swipe-card-img {
+  transform: none;
+}
+
+.book-card-floating-wrapper.is-collapsed .book-card-info {
+  opacity: 0;
+  transform: translateY(18px);
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow: none;
+}
+
+.book-card-expand-btn {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  z-index: 25;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #1f2937;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.88rem;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+  animation: fadeIn 0.2s ease;
+}
+
+.book-card-expand-btn:hover {
+  background: var(--accent-primary, #0f9d58);
+  border-color: var(--accent-primary, #0f9d58);
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+.book-card-expand-btn:active {
+  transform: scale(0.94);
+}
+
+
 
 
 

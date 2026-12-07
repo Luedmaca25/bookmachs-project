@@ -823,6 +823,7 @@ export const SwipePage: React.FC = () => {
               onUndo={handleUndoClick}
               onOpenZoom={() => setIsZoomOpen(true)}
               showSpotlightControl={true}
+              allowCollapseInfo={true}
               isPremium={!!user?.isPremium}
               isDragging={isDragging}
               dragOffset={dragOffset}
