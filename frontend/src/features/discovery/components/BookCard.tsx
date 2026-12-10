@@ -83,8 +83,23 @@ export const BookCard: React.FC<BookCardProps> = ({
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [hasMoreText, setHasMoreText] = useState(false);
   const [isConditionModalOpen, setIsConditionModalOpen] = useState(false);
-  const [isInfoCollapsed, setIsInfoCollapsed] = useState(false);
+  const [isInfoCollapsed, setIsInfoCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('bookmachs_card_info_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const descRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (!allowCollapseInfo) return;
+    try {
+      localStorage.setItem('bookmachs_card_info_collapsed', String(isInfoCollapsed));
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }, [allowCollapseInfo, isInfoCollapsed]);
 
   // Estado del foco reflector con dimmer (inicia apagado por defecto)
   const [spotlightOn, setSpotlightOn] = useState<boolean>(() => {
@@ -127,11 +142,10 @@ export const BookCard: React.FC<BookCardProps> = ({
     }
   }, [showSpotlightControl, spotlightOn, spotlightIntensity]);
 
-  // Al cambiar de libro o iniciar arrastre, cerrar el popover del dimmer y mostrar la info del nuevo libro
+  // Al cambiar de libro, cerrar el popover del dimmer y contraer sinopsis expandida (manteniendo el estado de colapso de la card)
   useEffect(() => {
     setIsDescriptionExpanded(false);
     setIsDimmerOpen(false);
-    setIsInfoCollapsed(false);
   }, [book.id]);
 
   useEffect(() => {
