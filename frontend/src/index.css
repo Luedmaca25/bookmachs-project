@@ -20051,8 +20051,12 @@ body.swipe-page-active .app-footer {
   transition: filter 0.22s ease, transform 0.22s ease;
 }
 
-.spotlight-stage-layer.is-lit .spotlight-lamp-wrapper {
+.spotlight-stage-layer.is-lit-high .spotlight-lamp-wrapper {
   filter: drop-shadow(0 6px 14px rgba(249, 115, 22, 0.45));
+}
+
+.spotlight-stage-layer.is-lit-low .spotlight-lamp-wrapper {
+  filter: drop-shadow(0 6px 12px rgba(251, 191, 36, 0.28));
 }
 
 .spotlight-lamp-svg {
@@ -20108,6 +20112,18 @@ body.swipe-page-active .app-footer {
   transform: scale(1.06);
 }
 
+.spotlight-trigger-btn.is-low {
+  color: #0f9d58;
+  border-color: #0f9d58;
+  box-shadow: 0 0 0 3px rgba(15, 157, 88, 0.16), 0 4px 14px rgba(15, 157, 88, 0.24);
+}
+
+.spotlight-trigger-btn.is-low:hover {
+  background: #0f9d58;
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
 .spotlight-trigger-btn.is-on {
   color: #f97316;
   border-color: #f97316;
@@ -20158,6 +20174,12 @@ body.swipe-page-active .app-footer {
   transition: all 0.18s ease;
 }
 
+.spotlight-power-pill.is-low {
+  background: #ecfdf5;
+  color: #0f9d58;
+  border: 1px solid #86efac;
+}
+
 .spotlight-power-pill.is-on {
   background: #fff7ed;
   color: #ea580c;
@@ -20204,6 +20226,16 @@ body.swipe-page-active .app-footer {
   background: #f97316;
   border-color: #f97316;
   color: #ffffff;
+}
+
+.spotlight-dimmer-popover.is-low .spotlight-step-btn:hover {
+  background: #0f9d58;
+  border-color: #0f9d58;
+  color: #ffffff;
+}
+
+.spotlight-dimmer-popover.is-low .spotlight-dimmer-range {
+  accent-color: #0f9d58;
 }
 
 .spotlight-dimmer-range {

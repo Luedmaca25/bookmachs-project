@@ -15,10 +15,11 @@ export const BookSpotlightOverlay: React.FC<BookSpotlightOverlayProps> = ({
 }) => {
   const effectiveLevel = isOn && intensity > 0 ? Math.min(100, Math.max(0, intensity)) / 100 : 0;
   const isLit = effectiveLevel > 0;
+  const isHighIntensity = isLit && intensity >= 50;
 
   return (
     <div
-      className={`spotlight-stage-layer ${isLit ? 'is-lit' : 'is-off'}`}
+      className={`spotlight-stage-layer ${isHighIntensity ? 'is-lit is-lit-high' : isLit ? 'is-lit is-lit-low' : 'is-off'}`}
       style={{ '--spotlight-level': effectiveLevel } as React.CSSProperties}
       aria-hidden="true"
     >
@@ -61,7 +62,7 @@ export const BookSpotlightOverlay: React.FC<BookSpotlightOverlayProps> = ({
           {/* Soporte superior tipo riel/gancho */}
           <path
             d="M20 0 L20 14 M13 10 C13 6, 27 6, 27 10 L27 22"
-            stroke={isLit ? '#9A3412' : '#18181B'}
+            stroke={isHighIntensity ? '#9A3412' : '#18181B'}
             strokeWidth="4.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -76,28 +77,28 @@ export const BookSpotlightOverlay: React.FC<BookSpotlightOverlayProps> = ({
               width="28"
               height="24"
               rx="8"
-              fill={isLit ? 'url(#lampBodyOn)' : 'url(#lampBodyOff)'}
-              stroke={isLit ? '#9A3412' : '#09090B'}
+              fill={isHighIntensity ? 'url(#lampBodyOn)' : 'url(#lampBodyOff)'}
+              stroke={isHighIntensity ? '#9A3412' : '#09090B'}
               strokeWidth="1.5"
             />
             {/* Aleta / visera frontal */}
             <path
               d="M35 17 L49 14 L49 46 L35 43 Z"
-              fill={isLit ? 'url(#lampBodyOn)' : 'url(#lampBodyOff)'}
-              stroke={isLit ? '#9A3412' : '#09090B'}
+              fill={isHighIntensity ? 'url(#lampBodyOn)' : 'url(#lampBodyOff)'}
+              stroke={isHighIntensity ? '#9A3412' : '#09090B'}
               strokeWidth="1.5"
               strokeLinejoin="round"
             />
             {/* Tornillo pivote lateral */}
-            <circle cx="24" cy="30" r="3" fill={isLit ? '#7C2D12' : '#3F3F46'} />
-            {/* Lente emisora */}
+            <circle cx="24" cy="30" r="3" fill={isHighIntensity ? '#7C2D12' : '#3F3F46'} />
+            {/* Lente emisora (encendida siempre que isLit, incluso con carcasa negra < 50%) */}
             <ellipse
               cx="49"
               cy="30"
               rx="4.2"
               ry="14.5"
               fill={isLit ? 'url(#lampLensOn)' : 'url(#lampLensOff)'}
-              stroke={isLit ? '#EA580C' : '#27272A'}
+              stroke={isHighIntensity ? '#EA580C' : isLit ? '#F59E0B' : '#27272A'}
               strokeWidth="1.2"
             />
           </g>
@@ -134,6 +135,9 @@ export const BookSpotlightControl: React.FC<BookSpotlightControlProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const isLit = isOn && intensity > 0;
+  const isLowIntensity = isLit && intensity < 50;
+  const isHighIntensity = isLit && intensity >= 50;
+  const powerStateClass = isHighIntensity ? 'is-on' : isLowIntensity ? 'is-low' : 'is-off';
 
   useEffect(() => {
     if (!isDimmerOpen) return;
@@ -173,7 +177,7 @@ export const BookSpotlightControl: React.FC<BookSpotlightControlProps> = ({
     >
       <button
         type="button"
-        className={`spotlight-trigger-btn ${isLit ? 'is-on' : 'is-off'} ${isDimmerOpen ? 'is-open' : ''}`}
+        className={`spotlight-trigger-btn ${powerStateClass} ${isDimmerOpen ? 'is-open' : ''}`}
         onClick={onToggleDimmerOpen}
         aria-label={isLit ? 'Ajustar luz del foco (encendida)' : 'Encender o ajustar luz del foco (apagada)'}
         aria-expanded={isDimmerOpen}
@@ -183,11 +187,11 @@ export const BookSpotlightControl: React.FC<BookSpotlightControlProps> = ({
       </button>
 
       {isDimmerOpen && (
-        <div className="spotlight-dimmer-popover" role="dialog" aria-label="Control de intensidad del foco">
+        <div className={`spotlight-dimmer-popover ${powerStateClass}`} role="dialog" aria-label="Control de intensidad del foco">
           <div className="spotlight-dimmer-header">
             <button
               type="button"
-              className={`spotlight-power-pill ${isLit ? 'is-on' : 'is-off'}`}
+              className={`spotlight-power-pill ${powerStateClass}`}
               onClick={onTogglePower}
             >
               <i className="fa-solid fa-power-off"></i>
