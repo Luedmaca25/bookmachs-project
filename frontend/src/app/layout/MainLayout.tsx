@@ -340,11 +340,12 @@ export const MainLayout: React.FC = () => {
                     to={isAuthenticated ? '/social' : '/auth'}
                     className={`menu-shortcut-item ${location.pathname === '/social' ? 'active' : ''}`}
                     onClick={() => setMobileMenuOpen(false)}
+                    title="Sustentabilidad"
                   >
                     <span className="menu-shortcut-box">
-                      <i className="fa-regular fa-clock"></i>
+                      <i className="fa-solid fa-tree"></i>
                     </span>
-                    <span className="menu-shortcut-label">Recuerdos</span>
+                    <span className="menu-shortcut-label">Sustentabilidad</span>
                   </Link>
                 </div>
               </div>
