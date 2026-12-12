@@ -81,6 +81,20 @@ export const ADDONS_CATALOG: Record<string, AddonInfo> = {
       'Accede a la selección exclusiva de stock interno',
       'Inicia intercambios directos sin esperar'
     ]
+  },
+  Flechazos1h: {
+    type: 'Flechazos1h',
+    name: 'Carrusel de Flechazos (1 Hora)',
+    tagline: 'Descubre libros en movimiento y elige tus próximos matches',
+    priceClp: 3990,
+    durationLabel: '1 hora efectiva (+5 min extra)',
+    icon: 'fa-solid fa-heart',
+    benefits: [
+      '65 minutos de uso efectivo acumulado (incluye 5 min de margen)',
+      'El reloj se pausa automáticamente cuando pausas o lees descripciones',
+      'Likes independientes de tu cuota mensual de swipes',
+      'Disponible para cualquier plan (Free, Premium y Premium Pro)'
+    ]
   }
 };
 

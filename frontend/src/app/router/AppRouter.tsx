@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { MainLayout } from '../layout/MainLayout';
 import { SwipePage } from '../../features/discovery/SwipePage';
+import { FlechazosPage } from '../../features/discovery/FlechazosPage';
 import { CatalogPage } from '../../features/discovery/CatalogPage';
 import { InventoryPage } from '../../features/inventory/InventoryPage';
 import { TransactionsPage } from '../../features/transactions/TransactionsPage';
@@ -46,6 +47,7 @@ export const AppRouter: React.FC = () => {
       <Routes>
         <Route path="/" element={<MainLayout />}>
           <Route index element={<SwipePage />} />
+          <Route path="flechazos" element={<FlechazosPage />} />
           
           <Route path="catalogo" element={
             <ProtectedRoute>

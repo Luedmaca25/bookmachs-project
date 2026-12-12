@@ -19,9 +19,9 @@ public interface IBookService
     Task<IEnumerable<BookDto>> GetGuestBooksAsync(int count = 10, string? category = "Ficción, Novelas y Relatos", CancellationToken cancellationToken = default);
     Task<IEnumerable<BookDto>> GetMyInventoryAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<BookDto> UploadBookAsync(Guid userId, string title, string author, string description, string condition, string? category, decimal baseValue, Stream fileStream, string fileName, string? publicationDescription = null, CancellationToken cancellationToken = default);
-    Task<IEnumerable<BookDto>> GetRecommendationsAsync(Guid userId, int limit, CancellationToken cancellationToken = default);
+    Task<IEnumerable<BookDto>> GetRecommendationsAsync(Guid userId, int limit, CancellationToken cancellationToken = default, IEnumerable<string>? extraExcludedIds = null);
     Task<SwipeStatusDto> GetSwipeStatusAsync(Guid userId, CancellationToken cancellationToken = default);
-    Task<SwipeResultDto> SwipeBookAsync(Guid bookId, Guid userId, string action, CancellationToken cancellationToken = default);
+    Task<SwipeResultDto> SwipeBookAsync(Guid bookId, Guid userId, string action, CancellationToken cancellationToken = default, bool bypassSwipeQuota = false);
     Task<SwipeStatusDto> UndoSwipeAsync(Guid userId, Guid? bookId = null, CancellationToken cancellationToken = default);
     Task<CatalogSearchStatusDto> GetCatalogSearchStatusAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<PaginatedListDto<BookDto>> GetCatalogAsync(Guid userId, string? searchTerm, string? category, string? condition, int pageNumber, int pageSize, string? sortBy, bool isNewlyArrived = false, CancellationToken cancellationToken = default);
@@ -260,7 +260,7 @@ public class BookService : IBookService
         return MapToBookDto(book);
     }
 
-    public async Task<IEnumerable<BookDto>> GetRecommendationsAsync(Guid userId, int limit = 100, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<BookDto>> GetRecommendationsAsync(Guid userId, int limit = 100, CancellationToken cancellationToken = default, IEnumerable<string>? extraExcludedIds = null)
     {
         var user = await _dbContext.Users
             .Include(u => u.Preferences)
@@ -347,6 +347,21 @@ public class BookService : IBookService
                 {
                     excludedIds.Add(parsed.ToString("D"));
                     excludedIds.Add(parsed.ToString("N"));
+                }
+            }
+        }
+        if (extraExcludedIds != null)
+        {
+            foreach (var extId in extraExcludedIds)
+            {
+                if (string.IsNullOrWhiteSpace(extId)) continue;
+                var clean = extId.Trim();
+                excludedIds.Add(clean);
+                if (Guid.TryParse(clean, out var parsed))
+                {
+                    excludedIds.Add(parsed.ToString("D"));
+                    excludedIds.Add(parsed.ToString("N"));
+                    excludedIds.Add(parsed.ToString("B"));
                 }
             }
         }
@@ -662,7 +677,7 @@ public class BookService : IBookService
         };
     }
 
-    public async Task<SwipeResultDto> SwipeBookAsync(Guid bookId, Guid userId, string action, CancellationToken cancellationToken = default)
+    public async Task<SwipeResultDto> SwipeBookAsync(Guid bookId, Guid userId, string action, CancellationToken cancellationToken = default, bool bypassSwipeQuota = false)
     {
         var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
         if (user == null)
@@ -747,9 +762,9 @@ public class BookService : IBookService
 
         bool isLikeAction = action.Equals("like", StringComparison.OrdinalIgnoreCase);
 
-        // Los swipes se descuentan únicamente cuando el usuario da "like" (me gusta a la derecha).
-        // Los swipes a la izquierda (dislike) son infinitos en todos los planes.
-        if (isLikeAction && !hasUnlimitedLikes)
+        // Los swipes se descuentan únicamente cuando el usuario da "like" fuera de Flechazos.
+        // Los likes en Carrusel de Flechazos son independientes de los 40 swipes/mes del plan gratuito.
+        if (isLikeAction && !hasUnlimitedLikes && !bypassSwipeQuota)
         {
             if (consumed >= effectiveLimit)
             {
@@ -871,6 +886,12 @@ public class BookService : IBookService
                 Action = action.ToLower(),
                 CreatedAt = DateTime.UtcNow
             }, cancellationToken);
+        }
+        else if (isLikeAction && existingInteraction.Action == "carousel_seen")
+        {
+            existingInteraction.Action = "like";
+            existingInteraction.CreatedAt = DateTime.UtcNow;
+            _dbContext.UserBookInteractions.Update(existingInteraction);
         }
 
         await _dbContext.SaveChangesAsync(cancellationToken);

@@ -39,6 +39,7 @@ interface BookCardProps {
   canUndo?: boolean;
   onUndo?: () => void;
   onOpenZoom?: () => void;
+  onOpenFlechazos?: () => void;
   showSpotlightControl?: boolean;
   allowCollapseInfo?: boolean;
   isPremium?: boolean;
@@ -68,6 +69,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   canUndo = false,
   onUndo,
   onOpenZoom,
+  onOpenFlechazos,
   showSpotlightControl = false,
   allowCollapseInfo = false,
   isPremium = false,
@@ -310,6 +312,30 @@ export const BookCard: React.FC<BookCardProps> = ({
           onChangeIntensity={handleChangeSpotlightIntensity}
           positionClass={!onOpenZoom ? 'no-zoom' : !showUndoButton || !onUndo ? 'no-undo' : ''}
         />
+      )}
+
+      {/* Botón circular flotante para activar Carrusel de Flechazos (debajo del foco) */}
+      {onOpenFlechazos && (
+        <button
+          type="button"
+          className="carousel-trigger-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenFlechazos();
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          title="Activar Carrusel de Flechazos"
+          aria-label="Activar Carrusel de Flechazos"
+        >
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3L4 8h16L12 3z" />
+            <path d="M12 8v10" />
+            <path d="M6 18h12" />
+            <rect x="6" y="10.5" width="4" height="5" rx="0.8" />
+            <rect x="14" y="10.5" width="4" height="5" rx="0.8" />
+          </svg>
+        </button>
       )}
 
       <div className="book-card-image-placeholder">

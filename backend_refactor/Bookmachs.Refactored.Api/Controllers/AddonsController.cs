@@ -79,6 +79,9 @@ public class AddonsController : ControllerBase
                 amount = (settings != null && settings.PriceMatchPassDayPromo > 0) ? settings.PriceMatchPassDayPromo : 990m;
                 expiresAt = now.AddHours(24);
                 break;
+            case "flechazos1h":
+                amount = (settings != null && settings.PriceFlechazos1h > 0) ? settings.PriceFlechazos1h : 3990m;
+                break;
             default:
                 return BadRequest($"Tipo de complemento desconocido: '{request.AddonType}'");
         }
@@ -221,6 +224,11 @@ public class AddonsController : ControllerBase
                         user.MatchPassUntil = (user.MatchPassUntil.HasValue && user.MatchPassUntil.Value > now)
                             ? user.MatchPassUntil.Value.AddHours(24)
                             : now.AddHours(24);
+                        break;
+
+                    case "flechazos1h":
+                        // 1 hora (60 min) + 5 min de margen por desfase de contabilización = 65 min (3900s)
+                        user.FlechazosBonusSecondsRemaining += 3900;
                         break;
                 }
 

@@ -16,6 +16,7 @@ interface GlobalSettings {
   basicPlanPriceUsd: number;
   premiumPlanPriceUsd: number;
   premiumProPlanPriceUsd?: number;
+  priceFlechazos1h?: number;
   searchKeywordsLimitPremium: number;
   catalogSearchLimitPremium: number;
   feePercentage: number;
@@ -350,6 +351,7 @@ export const AdminSettingsPage: React.FC = () => {
       basicPlanPriceUsd: parseFloat(formData.get('basicPlanPriceUsd') as string),
       premiumPlanPriceUsd: parseFloat(formData.get('premiumPlanPriceUsd') as string),
       premiumProPlanPriceUsd: parseFloat(formData.get('premiumProPlanPriceUsd') as string) || 14990,
+      priceFlechazos1h: parseFloat(formData.get('priceFlechazos1h') as string) || 3990,
       searchKeywordsLimitPremium: parseInt(formData.get('searchKeywordsLimitPremium') as string, 10) || 10,
       catalogSearchLimitPremium: parseInt(formData.get('catalogSearchLimitPremium') as string, 10) || 10,
       feePercentage: parseFloat(formData.get('feePercentage') as string) / 100,
@@ -644,6 +646,20 @@ export const AdminSettingsPage: React.FC = () => {
                       required 
                     />
                     <small className="form-help-text">Monto cobrado en Webpay Plus para activar la membresía Premium Pro (con 3 fees incluidos).</small>
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="priceFlechazos1h">Precio Carrusel de Flechazos 1 hora (CLP)</label>
+                    <input 
+                      type="number" 
+                      step="1" 
+                      id="priceFlechazos1h" 
+                      name="priceFlechazos1h" 
+                      defaultValue={globalSettings?.priceFlechazos1h ?? 3990} 
+                      min="0"
+                      required 
+                    />
+                    <small className="form-help-text">Acredita 1 hora (+5 min de margen = 65 min efectivos) de Carrusel de Flechazos en cualquier plan.</small>
                   </div>
 
                   <div className="form-group">

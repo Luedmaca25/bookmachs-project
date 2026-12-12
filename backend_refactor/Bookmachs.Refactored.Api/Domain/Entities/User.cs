@@ -44,6 +44,11 @@ public class User
     public int ExtraCatalogSearchesGranted { get; set; } = 0;
     public int TotalSwipesLifetime { get; set; } = 0;
 
+    // Control de tiempo efectivo en Carrusel de Flechazos
+    public int FlechazosSecondsConsumed { get; set; } = 0;
+    public DateTime LastFlechazosResetDate { get; set; } = DateTime.UtcNow;
+    public int FlechazosBonusSecondsRemaining { get; set; } = 0;
+
     // Control de cuota mensual de búsquedas en catálogo
     public int CatalogSearchesConsumed { get; set; } = 0;
 

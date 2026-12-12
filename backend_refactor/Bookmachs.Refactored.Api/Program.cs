@@ -197,6 +197,7 @@ using (var scope = app.Services.CreateScope())
             if (globalSettings.PriceBookBoost48h <= 0) { globalSettings.PriceBookBoost48h = 490m; modified = true; }
             if (globalSettings.PriceMatchPassWeek <= 0) { globalSettings.PriceMatchPassWeek = 2990m; modified = true; }
             if (globalSettings.PriceMatchPassDayPromo <= 0) { globalSettings.PriceMatchPassDayPromo = 990m; modified = true; }
+            if (globalSettings.PriceFlechazos1h <= 0) { globalSettings.PriceFlechazos1h = 3990m; modified = true; }
             if (globalSettings.MatchPassPromoSwipesThreshold <= 0) { globalSettings.MatchPassPromoSwipesThreshold = 200; modified = true; }
             if (globalSettings.MatchPassPromoMinInterestedThreshold <= 0) { globalSettings.MatchPassPromoMinInterestedThreshold = 2; modified = true; }
             if (modified)

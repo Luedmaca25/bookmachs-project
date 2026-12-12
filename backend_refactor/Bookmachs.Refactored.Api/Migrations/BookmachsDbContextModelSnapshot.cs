@@ -165,6 +165,10 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.Property<decimal>("PriceBookBoost48h")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("PriceFlechazos1h")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("PriceMatchPassDayPromo")
                         .HasColumnType("decimal(18,2)");
 
@@ -477,6 +481,12 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.Property<int>("ExtraCatalogSearchesGranted")
                         .HasColumnType("int");
 
+                    b.Property<int>("FlechazosBonusSecondsRemaining")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FlechazosSecondsConsumed")
+                        .HasColumnType("int");
+
                     b.Property<string>("Gender")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -500,6 +510,9 @@ namespace Bookmachs.Refactored.Api.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("LastBonusGrantedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("LastFlechazosResetDate")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("LastName")

@@ -372,6 +372,15 @@ export const MainLayout: React.FC = () => {
                   <span>Descubrir</span>
                 </Link>
 
+                <Link
+                  to="/flechazos"
+                  className={`menu-nav-item ${location.pathname === '/flechazos' ? 'active' : ''}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <i className="fa-regular fa-heart menu-nav-icon"></i>
+                  <span>Carrusel de Flechazos</span>
+                </Link>
+
                 {isAuthenticated && user && (
                   <Link
                     to="/catalogo"
