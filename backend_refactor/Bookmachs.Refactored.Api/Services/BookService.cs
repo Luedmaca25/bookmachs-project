@@ -54,6 +54,36 @@ public class BookService : IBookService
         _homologationService = homologationService;
     }
 
+    /// <summary>
+    /// Filtra el stock interno de IntercambiaLibros (Ecolectura) dejando solo libros activos con stock
+    /// y excluyendo Gift Cards y Packs (por título, categoría o subcategoría).
+    /// </summary>
+    private static IQueryable<EcolecturaProducto> ApplyActiveExchangeableStockFilter(IQueryable<EcolecturaProducto> query)
+    {
+        return query.Where(p =>
+            p.Activo &&
+            p.Stock > 0 &&
+            !p.NombreLibro.ToLower().Contains("gift card") &&
+            !p.NombreLibro.ToLower().Contains("giftcard") &&
+            !p.NombreLibro.ToLower().Contains("gift-card") &&
+            !p.NombreLibro.ToLower().StartsWith("pack") &&
+            !p.NombreLibro.ToLower().Contains("pack ") &&
+            !p.NombreLibro.ToLower().Contains(" pack") &&
+            (p.Categoria == null || (
+                !p.Categoria.NombreCategoria.ToLower().Contains("gift card") &&
+                !p.Categoria.NombreCategoria.ToLower().Contains("giftcard") &&
+                !p.Categoria.NombreCategoria.ToLower().Contains("gift-card") &&
+                !p.Categoria.NombreCategoria.ToLower().Contains("pack")
+            )) &&
+            (p.Subcategoria == null || (
+                !p.Subcategoria.NombreSubcategoria.ToLower().Contains("gift card") &&
+                !p.Subcategoria.NombreSubcategoria.ToLower().Contains("giftcard") &&
+                !p.Subcategoria.NombreSubcategoria.ToLower().Contains("gift-card") &&
+                !p.Subcategoria.NombreSubcategoria.ToLower().Contains("pack")
+            ))
+        );
+    }
+
     public async Task<BookDto> GetGuestRandomAsync(CancellationToken cancellationToken = default)
     {
         var books = await GetGuestBooksAsync(1, "Ficción, Novelas y Relatos", cancellationToken);
@@ -90,9 +120,9 @@ public class BookService : IBookService
             .Distinct()
             .ToList();
 
-        var query = _ecolecturaDbContext.Productos
-            .AsNoTracking()
-            .Where(p => p.Activo && p.Stock > 0);
+        var query = ApplyActiveExchangeableStockFilter(
+            _ecolecturaDbContext.Productos.AsNoTracking()
+        );
 
         if (categoryOnlyIds.Any() || subcategoryIds.Any())
         {
@@ -412,9 +442,9 @@ public class BookService : IBookService
 
                 var prefCandidateLimit = Math.Max(limit * 2, 75);
 
-                var prefProducts = await _ecolecturaDbContext.Productos
-                    .AsNoTracking()
-                    .Where(p => p.Activo && p.Stock > 0)
+                var prefProducts = await ApplyActiveExchangeableStockFilter(
+                        _ecolecturaDbContext.Productos.AsNoTracking()
+                    )
                     .Where(p => (p.IdCategoriaProducto.HasValue && categoryOnlyIds.Contains(p.IdCategoriaProducto.Value)) ||
                                 (p.IdSubcategoria.HasValue && subcategoryIds.Contains(p.IdSubcategoria.Value)))
                     .OrderBy(p => Guid.NewGuid())
@@ -490,9 +520,9 @@ public class BookService : IBookService
             var remaining = limit - resultList.Count;
             var fallbackCandidateLimit = Math.Max(remaining * 2, 50);
 
-            var fallbackProducts = await _ecolecturaDbContext.Productos
-                .AsNoTracking()
-                .Where(p => p.Activo && p.Stock > 0)
+            var fallbackProducts = await ApplyActiveExchangeableStockFilter(
+                    _ecolecturaDbContext.Productos.AsNoTracking()
+                )
                 .OrderBy(p => Guid.NewGuid())
                 .Select(p => new
                 {
@@ -1075,11 +1105,13 @@ public class BookService : IBookService
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
-        // Query Ecolectura Productos
-        IQueryable<EcolecturaProducto> query = _ecolecturaDbContext.Productos
-            .Include(p => p.Imagenes)
-            .Include(p => p.Categoria)
-            .Where(p => p.Activo && p.Stock > 0);
+        // Query Ecolectura Productos (excluyendo Gift Cards y Packs)
+        IQueryable<EcolecturaProducto> query = ApplyActiveExchangeableStockFilter(
+            _ecolecturaDbContext.Productos
+                .Include(p => p.Imagenes)
+                .Include(p => p.Categoria)
+                .Include(p => p.Subcategoria)
+        );
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
@@ -1688,9 +1720,9 @@ public class BookService : IBookService
             .Where(t => !string.IsNullOrEmpty(t))
             .ToList();
 
-        var queryEco = _ecolecturaDbContext.Productos
-            .AsNoTracking()
-            .Where(p => p.Activo && p.Stock > 0);
+        var queryEco = ApplyActiveExchangeableStockFilter(
+            _ecolecturaDbContext.Productos.AsNoTracking()
+        );
 
         if (userPreferenceTags.Any())
         {
@@ -1739,9 +1771,10 @@ public class BookService : IBookService
             var existingEcoIds = ecoProducts.Select(e => e.IdProducto).ToHashSet();
             var remainingEco = ecoTargetCount - ecoProducts.Count;
 
-            var extraEco = await _ecolecturaDbContext.Productos
-                .AsNoTracking()
-                .Where(p => p.Activo && p.Stock > 0 && !existingEcoIds.Contains(p.IdProducto))
+            var extraEco = await ApplyActiveExchangeableStockFilter(
+                    _ecolecturaDbContext.Productos.AsNoTracking()
+                )
+                .Where(p => !existingEcoIds.Contains(p.IdProducto))
                 .OrderByDescending(p => p.FechaRegistro)
                 .Take(remainingEco)
                 .Select(p => new

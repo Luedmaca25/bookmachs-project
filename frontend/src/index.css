@@ -13183,7 +13183,8 @@ body.swipe-page-active .app-footer {
 
 .tutorial-next-btn:hover,
 .tutorial-finish-btn:hover {
-  background: #0d8a4d;
+  background: #fff;
+  color: #039415;
   transform: translateY(-2px);
   box-shadow: 0 6px 18px rgba(15, 157, 88, 0.35);
 }

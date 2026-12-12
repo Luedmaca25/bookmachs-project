@@ -657,7 +657,7 @@ export const InventoryPage: React.FC = () => {
                         <option value="Educación, Aprendizaje y Consulta">Educación, Aprendizaje y Consulta</option>
                         <option value="Ficción, Novelas y Relatos">Ficción, Novelas y Relatos</option>
                         <option value="Historia, Humanidades y Sociedad">Historia, Humanidades y Sociedad</option>
-                        <option value="Idiomas, Colecciones y Packs">Idiomas, Colecciones y Packs</option>
+                        <option value="Idiomas y Colecciones">Idiomas y Colecciones</option>
                         <option value="Infantil, Juvenil y Cómics">Infantil, Juvenil y Cómics</option>
                         <option value="Negocios, Economía y Derecho">Negocios, Economía y Derecho</option>
                         <option value="Oportunidades y Novedades">Oportunidades y Novedades</option>

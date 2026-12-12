@@ -119,17 +119,31 @@ public class SettingsService : ISettingsService
         return tags.Select(MapToMasterPreferenceTagDto);
     }
 
+    private static bool IsExcludedCategoryName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        var lower = name.Trim().ToLowerInvariant();
+        return lower.Contains("gift card") ||
+               lower.Contains("giftcard") ||
+               lower.Contains("gift-card") ||
+               lower.Contains("pack");
+    }
+
     public async Task<IEnumerable<EcolecturaCategoryTreeDto>> GetEcolecturaCategoryTreeAsync(CancellationToken cancellationToken = default)
     {
-        var categories = await _ecolecturaDbContext.CategoriaProductos
+        var categories = (await _ecolecturaDbContext.CategoriaProductos
             .Where(c => c.Activo)
             .OrderBy(c => c.NombreCategoria)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken))
+            .Where(c => !IsExcludedCategoryName(c.NombreCategoria))
+            .ToList();
 
-        var subcategories = await _ecolecturaDbContext.SubcategoriaProductos
+        var subcategories = (await _ecolecturaDbContext.SubcategoriaProductos
             .Where(s => s.Activo)
             .OrderBy(s => s.NombreSubcategoria)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken))
+            .Where(s => !IsExcludedCategoryName(s.NombreSubcategoria))
+            .ToList();
 
         var result = categories.Select(c => new EcolecturaCategoryTreeDto
         {
@@ -298,14 +312,16 @@ public class SettingsService : ISettingsService
             Description = t.Description,
             IsActive = t.IsActive,
             CreatedAt = t.CreatedAt,
-            MappedCategories = t.MappedCategories.Select(m => new PreferenceCategoryMappingDto
-            {
-                Id = m.Id,
-                CategoryId = m.CategoryId,
-                CategoryName = m.CategoryName,
-                SubcategoryId = m.SubcategoryId,
-                SubcategoryName = m.SubcategoryName
-            }).ToList()
+            MappedCategories = t.MappedCategories
+                .Where(m => !IsExcludedCategoryName(m.CategoryName) && !IsExcludedCategoryName(m.SubcategoryName))
+                .Select(m => new PreferenceCategoryMappingDto
+                {
+                    Id = m.Id,
+                    CategoryId = m.CategoryId,
+                    CategoryName = m.CategoryName,
+                    SubcategoryId = m.SubcategoryId,
+                    SubcategoryName = m.SubcategoryName
+                }).ToList()
         };
     }
 }
