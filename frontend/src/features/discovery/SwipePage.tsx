@@ -823,6 +823,7 @@ export const SwipePage: React.FC = () => {
               onUndo={handleUndoClick}
               onOpenZoom={() => setIsZoomOpen(true)}
               onOpenFlechazos={() => navigate('/flechazos')}
+              onOpenBookRain={() => navigate('/lluvia-de-libros')}
               showSpotlightControl={true}
               allowCollapseInfo={true}
               isPremium={!!user?.isPremium}

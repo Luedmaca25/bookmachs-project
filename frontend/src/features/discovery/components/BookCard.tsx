@@ -40,6 +40,7 @@ interface BookCardProps {
   onUndo?: () => void;
   onOpenZoom?: () => void;
   onOpenFlechazos?: () => void;
+  onOpenBookRain?: () => void;
   showSpotlightControl?: boolean;
   allowCollapseInfo?: boolean;
   isPremium?: boolean;
@@ -70,6 +71,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   onUndo,
   onOpenZoom,
   onOpenFlechazos,
+  onOpenBookRain,
   showSpotlightControl = false,
   allowCollapseInfo = false,
   isPremium = false,
@@ -335,6 +337,24 @@ export const BookCard: React.FC<BookCardProps> = ({
             <rect x="6" y="10.5" width="4" height="5" rx="0.8" />
             <rect x="14" y="10.5" width="4" height="5" rx="0.8" />
           </svg>
+        </button>
+      )}
+
+      {/* Botón circular flotante para activar Lluvia de Libros (debajo del carrusel) */}
+      {onOpenBookRain && (
+        <button
+          type="button"
+          className="rain-trigger-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenBookRain();
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          title="Jugar Lluvia de Libros"
+          aria-label="Jugar Lluvia de Libros"
+        >
+          <i className="fa-solid fa-cloud-rain" aria-hidden="true"></i>
         </button>
       )}
 

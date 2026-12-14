@@ -146,6 +146,7 @@ public class GlobalSettingsDto
     public decimal PriceMatchPassWeek { get; set; } = 2990.0m;
     public decimal PriceMatchPassDayPromo { get; set; } = 990.0m;
     public decimal PriceFlechazos1h { get; set; } = 3990.0m;
+    public decimal PriceLluviaLibros1h { get; set; } = 3990.0m;
     public int MatchPassPromoSwipesThreshold { get; set; } = 200;
     public int MatchPassPromoMinInterestedThreshold { get; set; } = 2;
 

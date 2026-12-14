@@ -49,6 +49,11 @@ public class User
     public DateTime LastFlechazosResetDate { get; set; } = DateTime.UtcNow;
     public int FlechazosBonusSecondsRemaining { get; set; } = 0;
 
+    // Control de tiempo efectivo independiente en Minijuego Lluvia de Libros
+    public int LluviaSecondsConsumed { get; set; } = 0;
+    public DateTime LastLluviaResetDate { get; set; } = DateTime.UtcNow;
+    public int LluviaBonusSecondsRemaining { get; set; } = 0;
+
     // Control de cuota mensual de búsquedas en catálogo
     public int CatalogSearchesConsumed { get; set; } = 0;
 

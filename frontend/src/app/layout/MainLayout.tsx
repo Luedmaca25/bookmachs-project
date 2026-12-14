@@ -382,6 +382,15 @@ export const MainLayout: React.FC = () => {
                   <span>Carrusel de Flechazos</span>
                 </Link>
 
+                <Link
+                  to="/lluvia-de-libros"
+                  className={`menu-nav-item ${location.pathname === '/lluvia-de-libros' ? 'active' : ''}`}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <i className="fa-solid fa-cloud-rain menu-nav-icon"></i>
+                  <span>Lluvia de libros</span>
+                </Link>
+
                 {isAuthenticated && user && (
                   <Link
                     to="/catalogo"

@@ -92,6 +92,7 @@ public class SettingsService : ISettingsService
         settings.PriceMatchPassWeek = updateDto.PriceMatchPassWeek > 0 ? updateDto.PriceMatchPassWeek : 2990.0m;
         settings.PriceMatchPassDayPromo = updateDto.PriceMatchPassDayPromo > 0 ? updateDto.PriceMatchPassDayPromo : 990.0m;
         settings.PriceFlechazos1h = updateDto.PriceFlechazos1h > 0 ? updateDto.PriceFlechazos1h : 3990.0m;
+        settings.PriceLluviaLibros1h = updateDto.PriceLluviaLibros1h > 0 ? updateDto.PriceLluviaLibros1h : 3990.0m;
         settings.MatchPassPromoSwipesThreshold = updateDto.MatchPassPromoSwipesThreshold > 0 ? updateDto.MatchPassPromoSwipesThreshold : 200;
         settings.MatchPassPromoMinInterestedThreshold = updateDto.MatchPassPromoMinInterestedThreshold > 0 ? updateDto.MatchPassPromoMinInterestedThreshold : 2;
         settings.LastUpdatedAt = DateTime.UtcNow;
@@ -297,6 +298,7 @@ public class SettingsService : ISettingsService
             PriceMatchPassWeek = g.PriceMatchPassWeek > 0 ? g.PriceMatchPassWeek : 2990.0m,
             PriceMatchPassDayPromo = g.PriceMatchPassDayPromo > 0 ? g.PriceMatchPassDayPromo : 990.0m,
             PriceFlechazos1h = g.PriceFlechazos1h > 0 ? g.PriceFlechazos1h : 3990.0m,
+            PriceLluviaLibros1h = g.PriceLluviaLibros1h > 0 ? g.PriceLluviaLibros1h : 3990.0m,
             MatchPassPromoSwipesThreshold = g.MatchPassPromoSwipesThreshold > 0 ? g.MatchPassPromoSwipesThreshold : 200,
             MatchPassPromoMinInterestedThreshold = g.MatchPassPromoMinInterestedThreshold > 0 ? g.MatchPassPromoMinInterestedThreshold : 2,
             LastUpdatedAt = g.LastUpdatedAt

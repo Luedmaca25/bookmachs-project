@@ -169,6 +169,10 @@ namespace Bookmachs.Refactored.Api.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("PriceLluviaLibros1h")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("PriceMatchPassDayPromo")
                         .HasColumnType("decimal(18,2)");
 
@@ -515,12 +519,21 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.Property<DateTime>("LastFlechazosResetDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime>("LastLluviaResetDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("LastName")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("LastSwipeResetDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("LluviaBonusSecondsRemaining")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LluviaSecondsConsumed")
+                        .HasColumnType("int");
 
                     b.Property<DateTime?>("MatchPassUntil")
                         .HasColumnType("datetime2");

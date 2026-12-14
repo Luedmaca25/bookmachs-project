@@ -20,6 +20,7 @@ public interface IBookService
     Task<IEnumerable<BookDto>> GetMyInventoryAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<BookDto> UploadBookAsync(Guid userId, string title, string author, string description, string condition, string? category, decimal baseValue, Stream fileStream, string fileName, string? publicationDescription = null, CancellationToken cancellationToken = default);
     Task<IEnumerable<BookDto>> GetRecommendationsAsync(Guid userId, int limit, CancellationToken cancellationToken = default, IEnumerable<string>? extraExcludedIds = null);
+    Task<IEnumerable<BookDto>> GetRainFeedAsync(Guid? userId, string? category = null, int limit = 50, CancellationToken cancellationToken = default);
     Task<SwipeStatusDto> GetSwipeStatusAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<SwipeResultDto> SwipeBookAsync(Guid bookId, Guid userId, string action, CancellationToken cancellationToken = default, bool bypassSwipeQuota = false);
     Task<SwipeStatusDto> UndoSwipeAsync(Guid userId, Guid? bookId = null, CancellationToken cancellationToken = default);
@@ -82,6 +83,67 @@ public class BookService : IBookService
                 !p.Subcategoria.NombreSubcategoria.ToLower().Contains("pack")
             ))
         );
+    }
+
+    public async Task<IEnumerable<BookDto>> GetRainFeedAsync(Guid? userId, string? category = null, int limit = 50, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(category))
+        {
+            if (userId.HasValue)
+            {
+                return await GetRecommendationsAsync(userId.Value, limit, cancellationToken);
+            }
+            return await GetGuestBooksAsync(limit, null, cancellationToken);
+        }
+
+        // Priorizar libros de la categoría literaria seleccionada
+        var categoryBooks = (await GetGuestBooksAsync(limit, category.Trim(), cancellationToken)).ToList();
+
+        var excludedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (userId.HasValue)
+        {
+            var interacted = await _dbContext.UserBookInteractions
+                .AsNoTracking()
+                .Where(i => i.UserId == userId.Value)
+                .Select(i => i.BookId)
+                .ToListAsync(cancellationToken);
+
+            foreach (var id in interacted)
+            {
+                if (!string.IsNullOrWhiteSpace(id)) excludedIds.Add(id.Trim());
+            }
+        }
+
+        var result = new List<BookDto>();
+        var addedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var b in categoryBooks)
+        {
+            var key = b.Id.ToString("D");
+            if (excludedIds.Contains(key) || addedIds.Contains(key)) continue;
+            addedIds.Add(key);
+            result.Add(b);
+            if (result.Count >= limit) return result;
+        }
+
+        // Si se acaban los de la categoría seleccionada, completar con otras categorías (fallback)
+        if (result.Count < limit)
+        {
+            var fallback = userId.HasValue
+                ? await GetRecommendationsAsync(userId.Value, limit - result.Count, cancellationToken, addedIds)
+                : await GetGuestBooksAsync(limit - result.Count, null, cancellationToken);
+
+            foreach (var b in fallback)
+            {
+                var key = b.Id.ToString("D");
+                if (addedIds.Contains(key)) continue;
+                addedIds.Add(key);
+                result.Add(b);
+                if (result.Count >= limit) break;
+            }
+        }
+
+        return result;
     }
 
     public async Task<BookDto> GetGuestRandomAsync(CancellationToken cancellationToken = default)

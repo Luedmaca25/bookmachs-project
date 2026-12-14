@@ -159,6 +159,7 @@ public class BookmachsDbContext : DbContext
             entity.Property(g => g.MinFeeAmount).HasPrecision(18, 2);
             entity.Property(g => g.MaxFeeAmount).HasPrecision(18, 2);
             entity.Property(g => g.PriceFlechazos1h).HasPrecision(18, 2);
+            entity.Property(g => g.PriceLluviaLibros1h).HasPrecision(18, 2);
         });
 
         // --- Configuración de MasterPreferenceTag ---

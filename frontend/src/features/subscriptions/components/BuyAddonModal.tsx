@@ -95,6 +95,20 @@ export const ADDONS_CATALOG: Record<string, AddonInfo> = {
       'Likes independientes de tu cuota mensual de swipes',
       'Disponible para cualquier plan (Free, Premium y Premium Pro)'
     ]
+  },
+  LluviaLibros1h: {
+    type: 'LluviaLibros1h',
+    name: 'Lluvia de Libros (1 Hora)',
+    tagline: 'Atrapa libros al vuelo en tu bolsa y acumula matches',
+    priceClp: 3990,
+    durationLabel: '1 hora efectiva (+5 min extra)',
+    icon: 'fa-solid fa-cloud-rain',
+    benefits: [
+      '65 minutos de uso efectivo exclusivo para Lluvia de Libros (incluye 5 min de margen)',
+      'El reloj se pausa automáticamente al detener el juego o abrir tu bolsa',
+      'Atrapar libros no descuenta de tu cuota mensual de swipes',
+      'Disponible para cualquier plan (Free, Premium y Premium Pro)'
+    ]
   }
 };
 
@@ -153,7 +167,10 @@ export const BuyAddonModal: React.FC<BuyAddonModalProps> = ({
     setErrorMessage(null);
 
     try {
-      const returnUrl = `${window.location.origin}/planes?addon=1`;
+      const returnUrl =
+        addon.type === 'LluviaLibros1h'
+          ? `${window.location.origin}/lluvia-de-libros?addon=1`
+          : `${window.location.origin}/planes?addon=1`;
       const response = await apiClient.post<{
         success: boolean;
         token: string;
