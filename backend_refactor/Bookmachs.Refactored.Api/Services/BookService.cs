@@ -460,11 +460,11 @@ public class BookService : IBookService
 
         var resultList = new List<BookDto>();
 
-        // ETAPA 0: Libros destacados / boosted (Muestra tus libros primero por 48 horas)
+        // ETAPA 0: Libros destacados / boosted (Muestra tus libros primero por 48 horas - solo libros de usuarios)
         var boostedBooks = await _dbContext.Books
             .Include(b => b.Owner)
             .AsNoTracking()
-            .Where(b => b.IsAvailable && b.OwnerId != userId && (!b.IsReserved || b.ReservedUntil < DateTime.UtcNow))
+            .Where(b => !b.IsInternalStock && b.OwnerId != null && b.IsAvailable && b.OwnerId != userId && (!b.IsReserved || b.ReservedUntil < DateTime.UtcNow))
             .Where(b => (b.BoostedUntil.HasValue && b.BoostedUntil.Value > DateTime.UtcNow) ||
                         (b.Owner != null && b.Owner.BooksBoostedUntil.HasValue && b.Owner.BooksBoostedUntil.Value > DateTime.UtcNow))
             .OrderByDescending(b => b.BoostedUntil ?? b.Owner!.BooksBoostedUntil)
@@ -657,7 +657,7 @@ public class BookService : IBookService
             var localUserBooks = await _dbContext.Books
                 .Include(b => b.Owner)
                 .AsNoTracking()
-                .Where(b => b.IsAvailable && b.OwnerId != userId && (!b.IsReserved || b.ReservedUntil < DateTime.UtcNow))
+                .Where(b => !b.IsInternalStock && b.OwnerId != null && b.IsAvailable && b.OwnerId != userId && (!b.IsReserved || b.ReservedUntil < DateTime.UtcNow))
                 .OrderBy(b => Guid.NewGuid())
                 .Take(Math.Max(remaining * 2, 20))
                 .ToListAsync(cancellationToken);
@@ -1386,9 +1386,9 @@ public class BookService : IBookService
             var product = await _ecolecturaDbContext.Productos
                 .FirstOrDefaultAsync(p => p.IdProducto == book.Id.ToString(), cancellationToken);
 
-            if (product == null || (product.Stock ?? 0) <= 0)
+            if (product == null || !product.Activo || (product.Stock ?? 0) <= 0)
             {
-                throw new InvalidOperationException("El libro no cuenta con stock disponible en Ecolectura para ser reservado.");
+                throw new InvalidOperationException("El libro no está activo o no cuenta con stock disponible en Ecolectura para ser reservado.");
             }
 
             int stockAnterior = product.Stock ?? 0;
@@ -1626,7 +1626,7 @@ public class BookService : IBookService
             ImageUrl = imageUrl,
             BaseValue = product.Precio ?? 0.00m,
             IsInternalStock = true,
-            IsAvailable = true,
+            IsAvailable = product.Activo && (product.Stock ?? 0) > 0,
             CreatedAt = product.FechaRegistro ?? DateTime.UtcNow
         };
 
