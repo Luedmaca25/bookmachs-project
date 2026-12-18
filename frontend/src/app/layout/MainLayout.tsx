@@ -56,6 +56,11 @@ export const MainLayout: React.FC = () => {
 
   const isSwipeActive = location.pathname === '/' && !needsOnboarding;
 
+  const headerProfileLabel =
+    isAuthenticated && user
+      ? (user.profileName || user.name || 'Perfil').trim().split(/\s+/)[0]
+      : 'Invitado';
+
   // Navega a /auth forzando el modo login incluso si ya estamos en esa ruta
   const handleGoToLogin = () => {
     setMobileMenuOpen(false);
@@ -191,12 +196,13 @@ export const MainLayout: React.FC = () => {
             </div>
           </button>
           <button
-            className={`mobile-profile-btn ${location.pathname === '/auth' ? 'active' : ''}`}
-            aria-label="Mi perfil"
-            title="Mi perfil"
+            className={`mobile-profile-btn ${location.pathname === '/auth' ? 'active' : ''} ${!isAuthenticated || !user ? 'is-guest' : ''}`}
+            aria-label={isAuthenticated && user ? `Mi perfil (${user.profileName || user.name})` : 'Invitado - Iniciar sesión'}
+            title={isAuthenticated && user ? (user.profileName || user.name) : 'Invitado'}
             onClick={handleGoToLogin}
           >
             <i className="fa-solid fa-user"></i>
+            <span className="mobile-profile-label">{headerProfileLabel}</span>
           </button>
           <button
             className="mobile-hamburger-btn"
