@@ -1268,99 +1268,59 @@ export const TransactionsPage: React.FC = () => {
   return (
     <div className="transactions-page-container">
       <div className="transactions-header">
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
+        <div className="transactions-header-stack">
+          <div className="transactions-header-intro">
             <h1>Intercambios por realizar</h1>
             <p>Aquí puedes monitorear tus propuestas activas, realizar el pago de fee y revisar la logística.</p>
           </div>
           {quota && (
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
-              <div style={{
-                background: quota.limitReached ? '#fff1f2' : '#f0fdf4',
-                border: `1px solid ${quota.limitReached ? '#fca5a5' : '#bbf7d0'}`,
-                borderRadius: '24px',
-                padding: '8px 16px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                fontSize: '13px',
-                color: quota.limitReached ? '#dc2626' : '#166534',
-                fontWeight: 600
-              }}>
-                <span>
-                  <i className={`fa-solid ${quota.limitReached ? 'fa-triangle-exclamation' : 'fa-handshake'}`}></i> Cuota mensual: <strong>{quota.exchangesConsumed} / {quota.monthlyLimit}</strong> ({quota.planName})
+            <div className="tx-plan-summary">
+              <div className="tx-plan-summary-top">
+                <span className="tx-plan-summary-name">
+                  {quota.planName || (quota.isPremium ? 'Plan Premium' : 'Plan Free')}
                 </span>
-                {!quota.isPremium && (
-                  <button
-                    type="button"
-                    onClick={() => navigate('/planes?plan=premium#plan-premium')}
-                    style={{
-                      background: '#10b981',
-                      color: '#fff',
-                      border: 'none',
-                      borderRadius: '16px',
-                      padding: '4px 10px',
-                      fontSize: '11px',
-                      cursor: 'pointer',
-                      fontWeight: 700
-                    }}
-                  >
-                    <i className="fa-solid fa-crown"></i> Subir a 5
-                  </button>
+                <span className="tx-plan-summary-period">Este mes</span>
+              </div>
+
+              <div className={`tx-plan-summary-metrics ${quota.isPremium ? 'is-premium' : 'is-free'}`}>
+                <div className={`tx-plan-metric ${quota.limitReached ? 'is-limit' : ''}`}>
+                  <span className="tx-plan-metric-label">Intercambios</span>
+                  <strong className="tx-plan-metric-value">
+                    {quota.exchangesConsumed}/{quota.monthlyLimit}
+                  </strong>
+                </div>
+
+                {quota.isPremium && (
+                  <>
+                    <span className="tx-plan-metric-divider" aria-hidden="true" />
+                    <div className={`tx-plan-metric ${quota.donationLimitReached ? 'is-limit' : ''}`}>
+                      <span className="tx-plan-metric-label">Donaciones</span>
+                      <strong className="tx-plan-metric-value">
+                        {quota.donationsConsumed || 0}/{quota.monthlyDonationLimit || 2}
+                      </strong>
+                    </div>
+
+                    {quota.enableDoubleExchange !== false && (
+                      <>
+                        <span className="tx-plan-metric-divider" aria-hidden="true" />
+                        <div className={`tx-plan-metric ${quota.doubleExchangeLimitReached ? 'is-limit' : ''}`}>
+                          <span className="tx-plan-metric-label">Dobles</span>
+                          <strong className="tx-plan-metric-value">
+                            {quota.doubleExchangesConsumed || 0}/{quota.monthlyDoubleExchangeLimit || 2}
+                          </strong>
+                        </div>
+                      </>
+                    )}
+                  </>
                 )}
               </div>
 
               {quota.subscriptionPlan === 'PremiumPro' && (
-                <div style={{
-                  background: 'rgba(16, 185, 129, 0.12)',
-                  border: '1px solid rgba(16, 185, 129, 0.4)',
-                  borderRadius: '24px',
-                  padding: '8px 16px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontSize: '13px',
-                  color: '#065f46',
-                  fontWeight: 600
-                }}>
-                  <i className="fa-solid fa-gem" style={{ color: '#10b981' }}></i>
-                  <span>Fees incluidos: <strong>{quota.includedFeesConsumed || 0} / {quota.includedFeesTotal || 3}</strong> usados</span>
-                </div>
-              )}
-
-              {quota.isPremium && (
-                <div style={{
-                  background: quota.donationLimitReached ? '#fff1f2' : 'rgba(182, 255, 0, 0.1)',
-                  border: `1px solid ${quota.donationLimitReached ? '#fca5a5' : 'rgba(182, 255, 0, 0.4)'}`,
-                  borderRadius: '24px',
-                  padding: '8px 16px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontSize: '13px',
-                  color: quota.donationLimitReached ? '#dc2626' : '#166534',
-                  fontWeight: 600
-                }}>
-                  <i className="fa-solid fa-gift" style={{ color: quota.donationLimitReached ? '#dc2626' : 'var(--neon)' }}></i>
-                  <span>Donaciones: <strong>{quota.donationsConsumed || 0} / {quota.monthlyDonationLimit || 2}</strong> este mes</span>
-                </div>
-              )}
-
-              {quota.isPremium && quota.enableDoubleExchange !== false && (
-                <div style={{
-                  background: quota.doubleExchangeLimitReached ? '#fff1f2' : 'rgba(182, 255, 0, 0.1)',
-                  border: `1px solid ${quota.doubleExchangeLimitReached ? '#fca5a5' : 'rgba(182, 255, 0, 0.4)'}`,
-                  borderRadius: '24px',
-                  padding: '8px 16px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  fontSize: '13px',
-                  color: quota.doubleExchangeLimitReached ? '#dc2626' : '#166534',
-                  fontWeight: 600
-                }}>
-                  <i className="fa-solid fa-repeat" style={{ color: quota.doubleExchangeLimitReached ? '#dc2626' : 'var(--neon)' }}></i>
-                  <span>Dobles: <strong>{quota.doubleExchangesConsumed || 0} / {quota.monthlyDoubleExchangeLimit || 2}</strong> este mes</span>
+                <div className="tx-plan-pro-fees-row">
+                  <i className="fa-solid fa-gem"></i>
+                  <span>
+                    Fees incluidos usados: <strong>{quota.includedFeesConsumed || 0}/{quota.includedFeesTotal || 3}</strong>
+                  </span>
                 </div>
               )}
             </div>
