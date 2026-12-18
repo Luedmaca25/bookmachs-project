@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { getFileUrl } from '../../../lib/formatters';
 import { BookConditionModal } from './BookConditionModal';
 import { BookSpotlightControl, BookSpotlightOverlay } from './BookSpotlight';
@@ -90,6 +91,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   onMouseUp,
   onMouseLeave,
 }) => {
+  const navigate = useNavigate();
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [hasMoreText, setHasMoreText] = useState(false);
   const [isConditionModalOpen, setIsConditionModalOpen] = useState(false);
@@ -488,16 +490,25 @@ export const BookCard: React.FC<BookCardProps> = ({
           <span className="book-author">Autor: {book.author || 'Desconocido'}</span>
 
           {!book.isInternalStock && (book.ownerProfileName || book.ownerUsername) && (
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '2px', marginBottom: '4px' }}>
-              <i className="fa-solid fa-user" style={{ marginRight: '5px' }}></i>
-              Publicado por{' '}
+            <button
+              type="button"
+              className="book-card-owner-link"
+              onClick={(e) => {
+                e.stopPropagation();
+                const target = book.ownerUsername || book.ownerProfileName;
+                if (target) {
+                  navigate(`/perfil/${encodeURIComponent(target)}`);
+                }
+              }}
+              onMouseDown={(e) => e.stopPropagation()}
+              onTouchStart={(e) => e.stopPropagation()}
+              title="Visitar perfil del lector"
+            >
+              <i className="fa-solid fa-user"></i>
+              <span>Publicado por</span>
               {book.ownerProfileName && <strong>{book.ownerProfileName}</strong>}
-              {book.ownerUsername && (
-                <span style={{ marginLeft: book.ownerProfileName ? '5px' : 0, color: 'var(--neon, #B6FF00)' }}>
-                  @{book.ownerUsername}
-                </span>
-              )}
-            </div>
+              {book.ownerUsername && <span className="book-card-owner-handle">@{book.ownerUsername}</span>}
+            </button>
           )}
 
           <p

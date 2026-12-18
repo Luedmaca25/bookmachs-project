@@ -30,6 +30,7 @@ public interface IBookService
     Task<ReservationResultDto> CancelReservationAsync(Guid bookId, Guid userId, CancellationToken cancellationToken = default);
     Task<IEnumerable<BookDto>> GetMyReservationsAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<bool> DeleteBookAsync(Guid bookId, Guid userId, CancellationToken cancellationToken = default);
+    Task<BookDto> UpdateBookAsync(Guid bookId, Guid userId, UpdateBookRequest request, CancellationToken cancellationToken = default);
     Task<MatchPassResultDto> GetMatchPassAsync(Guid userId, CancellationToken cancellationToken = default);
 }
 
@@ -1571,6 +1572,56 @@ public class BookService : IBookService
         _dbContext.Books.Remove(book);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    public async Task<BookDto> UpdateBookAsync(Guid bookId, Guid userId, UpdateBookRequest request, CancellationToken cancellationToken = default)
+    {
+        var book = await _dbContext.Books
+            .Include(b => b.Owner)
+            .FirstOrDefaultAsync(b => b.Id == bookId && b.OwnerId == userId, cancellationToken);
+
+        if (book == null)
+        {
+            throw new KeyNotFoundException("El libro no existe o no pertenece a tu libreta.");
+        }
+
+        bool hasActiveTx = await _dbContext.MatchTransactions.AnyAsync(t =>
+            (t.BookId == bookId || t.OfferedBookId == bookId) &&
+            (t.PaymentStatus == "Hold" || t.PaymentStatus == "Captured" || t.LogisticsStatus == "En Espera" || t.LogisticsStatus == "InTransit" || t.LogisticsStatus == "Pendiente Comprobante"),
+            cancellationToken);
+
+        if (hasActiveTx)
+        {
+            throw new InvalidOperationException("No puedes editar un libro que tiene un intercambio en proceso.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Author) || string.IsNullOrWhiteSpace(request.Condition))
+        {
+            throw new ArgumentException("El título, el autor y el estado físico son obligatorios.");
+        }
+
+        var pubDesc = string.IsNullOrWhiteSpace(request.PublicationDescription)
+            ? null
+            : request.PublicationDescription.Trim();
+        if (pubDesc != null && pubDesc.Length > 2200)
+        {
+            throw new ArgumentException("La descripción de publicación no puede superar los 2.200 caracteres.");
+        }
+
+        book.Title = request.Title.Trim();
+        book.Author = request.Author.Trim();
+        book.Condition = request.Condition.Trim();
+        if (!string.IsNullOrWhiteSpace(request.Category))
+        {
+            book.Category = request.Category.Trim();
+        }
+        book.Description = request.Description?.Trim() ?? string.Empty;
+        book.PublicationDescription = pubDesc;
+
+        _dbContext.Books.Update(book);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return MapToBookDto(book);
     }
 
     private async Task<Book> EnsureBookExistsLocallyAsync(Guid bookId, CancellationToken cancellationToken)

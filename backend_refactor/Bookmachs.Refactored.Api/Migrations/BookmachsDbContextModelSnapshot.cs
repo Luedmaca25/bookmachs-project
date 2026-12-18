@@ -694,6 +694,31 @@ namespace Bookmachs.Refactored.Api.Migrations
                     b.ToTable("UserBookInteractions");
                 });
 
+            modelBuilder.Entity("Bookmachs.Refactored.Api.Domain.Entities.UserFollow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FollowerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FollowingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FollowingId");
+
+                    b.HasIndex("FollowerId", "FollowingId")
+                        .IsUnique();
+
+                    b.ToTable("UserFollows");
+                });
+
             modelBuilder.Entity("Bookmachs.Refactored.Api.Domain.Entities.UserPreference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -845,6 +870,25 @@ namespace Bookmachs.Refactored.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Bookmachs.Refactored.Api.Domain.Entities.UserFollow", b =>
+                {
+                    b.HasOne("Bookmachs.Refactored.Api.Domain.Entities.User", "Follower")
+                        .WithMany()
+                        .HasForeignKey("FollowerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Bookmachs.Refactored.Api.Domain.Entities.User", "Following")
+                        .WithMany()
+                        .HasForeignKey("FollowingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Follower");
+
+                    b.Navigation("Following");
                 });
 
             modelBuilder.Entity("Bookmachs.Refactored.Api.Domain.Entities.UserPreference", b =>

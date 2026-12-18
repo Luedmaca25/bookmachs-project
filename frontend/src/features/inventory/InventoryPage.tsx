@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../authentication/store/authStore';
 import { GlobalPremiumModal } from '../subscriptions/components/GlobalPremiumModal';
 import { apiClient } from '../../lib/apiClient';
 import { getFileUrl } from '../../lib/formatters';
 import { MatchModal } from '../transactions/components/MatchModal';
-import { BookCard } from '../discovery/components/BookCard';
 import { BuyAddonModal } from '../subscriptions/components/BuyAddonModal';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 
@@ -14,6 +14,7 @@ interface MyBookItem {
   title: string;
   author: string;
   condition: string;
+  category?: string;
   description: string;
   publicationDescription?: string;
   imageUrl: string;
@@ -23,6 +24,12 @@ interface MyBookItem {
   doubleExchangeCommitmentUntil?: string;
 }
 
+interface ProfileStats {
+  booksCount: number;
+  completedExchangesCount: number;
+  followersCount: number;
+}
+
 interface MatchTransaction {
   id: string;
   bookId: string;
@@ -30,6 +37,13 @@ interface MatchTransaction {
   bookAuthor: string;
   bookImageUrl: string;
   bookCondition: string;
+  bookDescription?: string;
+  bookPublicationDescription?: string;
+  ownerUserId?: string | null;
+  ownerName?: string;
+  ownerProfileName?: string | null;
+  ownerUsername?: string | null;
+  isInternalStock?: boolean;
   feeAmount: number;
   paymentStatus: string;
   logisticsStatus: string;
@@ -66,8 +80,39 @@ export const InventoryPage: React.FC = () => {
   const location = useLocation();
   const { user } = useAuthStore();
   const isPremium = Boolean(user?.isPremium);
-  const [activeTab, setActiveTab] = useState<'interested' | 'offered' | 'reservations' | 'matchpass'>('interested');
+  const [activeTab, setActiveTab] = useState<'interested' | 'offered' | 'reservations' | 'matchpass'>('offered');
   const [premiumModalOpen, setPremiumModalOpen] = useState(false);
+
+  // Estadísticas del perfil social ("Mi feed")
+  const [profileStats, setProfileStats] = useState<ProfileStats>({
+    booksCount: 0,
+    completedExchangesCount: 0,
+    followersCount: 0,
+  });
+
+  // Modal de comentario / nota de publicación (💬)
+  const [commentModalBook, setCommentModalBook] = useState<{
+    title: string;
+    author: string;
+    condition: string;
+    imageUrl?: string;
+    description?: string;
+    publicationDescription?: string;
+    ownerLabel: string;
+    ownerLink?: string;
+    isOwnBook: boolean;
+    bookRef?: MyBookItem;
+  } | null>(null);
+
+  // Modal de edición rápida de libro (✏️)
+  const [editingBook, setEditingBook] = useState<MyBookItem | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editAuthor, setEditAuthor] = useState('');
+  const [editCondition, setEditCondition] = useState('Excelente');
+  const [editCategory, setEditCategory] = useState('Arte, Cultura y Estilo de Vida');
+  const [editDescription, setEditDescription] = useState('');
+  const [editPubDescription, setEditPubDescription] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   // Datos de Match Pass
   const [matchPassData, setMatchPassData] = useState<MatchPassData | null>(null);
@@ -116,7 +161,19 @@ export const InventoryPage: React.FC = () => {
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
 
 
+  const fetchProfileStats = async () => {
+    try {
+      const stats = await apiClient.get<ProfileStats>('/users/profile/me');
+      if (stats) {
+        setProfileStats(stats);
+      }
+    } catch (err) {
+      console.error('Error al cargar estadísticas del perfil:', err);
+    }
+  };
+
   useEffect(() => {
+    fetchProfileStats();
     fetchLikedMatches();
     fetchOfferedBooks();
     fetchMatchPass();
@@ -142,6 +199,8 @@ export const InventoryPage: React.FC = () => {
     const addParam = params.get('add');
     if (tabParam === 'offered' || addParam === 'true') {
       setActiveTab('offered');
+    } else if (tabParam === 'liked' || tabParam === 'interested') {
+      setActiveTab('interested');
     } else if (tabParam === 'reservations') {
       if (isPremium) {
         setActiveTab('reservations');
@@ -260,6 +319,7 @@ export const InventoryPage: React.FC = () => {
     try {
       const inventory = await apiClient.get<MyBookItem[]>('/books/my-inventory');
       setOfferedBooks(inventory);
+      setProfileStats((prev) => ({ ...prev, booksCount: inventory.length }));
     } catch (err) {
       console.error('Error al cargar inventario para la libreta:', err);
     } finally {
@@ -309,6 +369,8 @@ export const InventoryPage: React.FC = () => {
       } else {
         const res = await apiClient.delete<any>(`/books/${deleteConfirmModal.id}`);
         setOfferedBooks((prev) => prev.filter((item) => item.id !== deleteConfirmModal.id));
+        setProfileStats((prev) => ({ ...prev, booksCount: Math.max(0, prev.booksCount - 1) }));
+        setEditingBook(null);
         setFormSuccess(res?.message || 'El libro fue eliminado de tu libreta exitosamente.');
       }
       setDeleteConfirmModal(null);
@@ -381,82 +443,172 @@ export const InventoryPage: React.FC = () => {
     }
   };
 
+  const openEditBookModal = (book: MyBookItem) => {
+    setEditingBook(book);
+    setEditTitle(book.title || '');
+    setEditAuthor(book.author || '');
+    setEditCondition(book.condition || 'Bueno');
+    setEditCategory(book.category || 'Arte, Cultura y Estilo de Vida');
+    setEditDescription(book.description || '');
+    setEditPubDescription(book.publicationDescription || '');
+  };
+
+  const handleSaveBookEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingBook) return;
+    setFormError(null);
+    setFormSuccess(null);
+
+    if (!editTitle.trim() || !editAuthor.trim()) {
+      setFormError('El título y el autor son obligatorios.');
+      return;
+    }
+
+    if (editPubDescription.trim().length > 2200) {
+      setFormError('La descripción de la publicación no puede superar los 2.200 caracteres.');
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const updated = await apiClient.put<MyBookItem>(`/books/${editingBook.id}`, {
+        title: editTitle.trim(),
+        author: editAuthor.trim(),
+        condition: editCondition,
+        category: editCategory,
+        description: editDescription.trim(),
+        publicationDescription: editPubDescription.trim() || null,
+      });
+
+      setOfferedBooks((prev) =>
+        prev.map((b) =>
+          b.id === editingBook.id
+            ? {
+                ...b,
+                title: updated.title ?? editTitle.trim(),
+                author: updated.author ?? editAuthor.trim(),
+                condition: updated.condition ?? editCondition,
+                category: updated.category ?? editCategory,
+                description: updated.description ?? editDescription.trim(),
+                publicationDescription: updated.publicationDescription ?? (editPubDescription.trim() || undefined),
+              }
+            : b
+        )
+      );
+      setEditingBook(null);
+      setFormSuccess('Libro actualizado correctamente.');
+      setTimeout(() => setFormSuccess(null), 4000);
+    } catch (err: any) {
+      setFormError(err.message || 'No se pudo actualizar el libro.');
+      setTimeout(() => setFormError(null), 5000);
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const profileDisplayName = user?.profileName || user?.name || 'Mi Perfil';
+  const profileInitial = profileDisplayName.trim().charAt(0).toUpperCase() || 'U';
+  const profileHandle = user?.username ? `@${user.username.replace(/^@/, '')}` : null;
+
   return (
     <div className="inventory-container">
-      <div className="inventory-header">
-        <div>
-          <h1>Tu libreta</h1>
-          <p>Intercambialibros cruza tus intereses con los libros que tienes disponibles y calcula el costo de intercambio según las reglas del sistema.</p>
-        </div>
-      </div>
+      {/* CABECERA SOCIAL: MI FEED (Referencia: evidencias/17-12-2026/vista-perfil.jpeg) */}
+      <section className="profile-feed-header">
+        <div className="profile-feed-identity">
+          <div className="profile-avatar-circle">
+            {user?.profileImageUrl ? (
+              <img src={getFileUrl(user.profileImageUrl)} alt={profileDisplayName} />
+            ) : (
+              <span>{profileInitial}</span>
+            )}
+          </div>
 
-      {/* Pestañas de Tu Libreta (Pantalla 4) */}
-      <div className="libreta-tabs">
-        <div className='libreta-tab'>
-          <button
-            type="button"
-            onClick={() => setActiveTab('interested')}
-            className={`libreta-tab-btn ${activeTab === 'interested' ? 'active' : ''}`}
-          >
-            <i className="fa-solid fa-heart"></i>
-          </button>
-          <p>Me interesan ({likedMatches.length})</p>
-        </div>
-
-        <div className='libreta-tab'>
-          <button
-            type="button"
-            onClick={() => setActiveTab('offered')}
-            className={`libreta-tab-btn ${activeTab === 'offered' ? 'active' : ''}`}
-          >
-            <i className="fa-solid fa-book-bookmark"></i>
-          </button>
-          <p>Tengo para intercambiar ({offeredBooks.length})</p>
+          <div className="profile-identity-info">
+            <h1 className="profile-display-name">{profileDisplayName}</h1>
+            {profileHandle && <span className="profile-handle">{profileHandle}</span>}
+            {user?.bio && <p className="profile-bio">{user.bio}</p>}
+            <div className="profile-stats-row">
+              <span><strong>{profileStats.booksCount}</strong> libros</span>
+              <span className="profile-stats-dot">·</span>
+              <span><strong>{profileStats.completedExchangesCount}</strong> intercambios</span>
+              <span className="profile-stats-dot">·</span>
+              <span><strong>{profileStats.followersCount}</strong> seguidores</span>
+            </div>
+          </div>
         </div>
 
-        <div className='libreta-tab'>
-          <button
-            type="button"
-            onClick={() => {
-              if (!isPremium) {
-                setPremiumModalOpen(true);
-              } else {
-                setActiveTab('reservations');
-                fetchMyReservations();
-              }
-            }}
-            className={`libreta-tab-btn libreta-tab-btn-reservas ${activeTab === 'reservations' ? 'active' : ''}`}
-            title={!isPremium ? "Función Premium: Reservas por 4 horas" : "Ver mis reservas"}
-          >
-            <i className="fa-solid fa-clock"></i>
-            <span className="libreta-tab-crown-badge" title="Función Premium">
-              <i className="fa-solid fa-crown"></i>
-            </span>
-          </button>
-          <p>
-            Reservas {isPremium ? `(${myReservations.length})` : ''}
-          </p>
-        </div>
+        <button
+          type="button"
+          className="profile-edit-pill-btn"
+          onClick={() => navigate('/auth')}
+        >
+          <i className="fa-solid fa-pen"></i>
+          <span>Editar perfil</span>
+        </button>
+      </section>
 
-        <div className='libreta-tab'>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('matchpass');
-              fetchMatchPass();
-            }}
-            className={`libreta-tab-btn libreta-tab-btn-matchpass ${activeTab === 'matchpass' ? 'active' : ''}`}
-            title="Match Pass: Descubre quién quiere intercambiar contigo"
-          >
-            <i className="fa-solid fa-heart-circle-bolt"></i>
-            <span className="libreta-tab-crown-badge" title="Match Pass">
-              <i className="fa-solid fa-crown"></i>
-            </span>
-          </button>
-          <p>
-            Match Pass {matchPassData ? `(${matchPassData.totalCount})` : ''}
-          </p>
-        </div>
+      {/* BARRA DE 4 PESTAÑAS SUBRAYADAS (conserva Reservas y Match Pass) */}
+      <div className="profile-tabs-bar" role="tablist" aria-label="Secciones de tu perfil y libreta">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'offered'}
+          onClick={() => setActiveTab('offered')}
+          className={`profile-tab-item ${activeTab === 'offered' ? 'active' : ''}`}
+        >
+          <span>Mis libros</span>
+          <span className="profile-tab-count">{offeredBooks.length}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'interested'}
+          onClick={() => setActiveTab('interested')}
+          className={`profile-tab-item ${activeTab === 'interested' ? 'active' : ''}`}
+        >
+          <span>Guardados</span>
+          <span className="profile-tab-count">{likedMatches.length}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'reservations'}
+          onClick={() => {
+            if (!isPremium) {
+              setPremiumModalOpen(true);
+            } else {
+              setActiveTab('reservations');
+              fetchMyReservations();
+            }
+          }}
+          className={`profile-tab-item ${activeTab === 'reservations' ? 'active' : ''}`}
+          title={!isPremium ? 'Función Premium: Reservas por 4 horas' : 'Ver mis reservas'}
+        >
+          <span>Reservas</span>
+          {!isPremium ? (
+            <i className="fa-solid fa-crown profile-tab-crown" aria-hidden="true"></i>
+          ) : (
+            <span className="profile-tab-count">{myReservations.length}</span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'matchpass'}
+          onClick={() => {
+            setActiveTab('matchpass');
+            fetchMatchPass();
+          }}
+          className={`profile-tab-item ${activeTab === 'matchpass' ? 'active' : ''}`}
+          title="Match Pass: Descubre quién quiere intercambiar contigo"
+        >
+          <span>Match Pass</span>
+          {!isPremium && <i className="fa-solid fa-crown profile-tab-crown" aria-hidden="true"></i>}
+          {matchPassData && <span className="profile-tab-count">{matchPassData.totalCount}</span>}
+        </button>
       </div>
 
       {formSuccess && <div className="inventory-toast success">{formSuccess}</div>}
@@ -524,6 +676,17 @@ export const InventoryPage: React.FC = () => {
                         )}
                       </div>
                       <span className="match-card-author">{item.bookAuthor}</span>
+                      {!item.isInternalStock && (item.ownerProfileName || item.ownerUsername) && (
+                        <button
+                          type="button"
+                          className="match-card-owner-link"
+                          onClick={() => navigate(`/perfil/${encodeURIComponent(item.ownerUsername || item.ownerUserId || '')}`)}
+                        >
+                          <i className="fa-solid fa-user"></i>
+                          <span>{item.ownerProfileName || item.ownerName}</span>
+                          {item.ownerUsername && <span className="match-card-owner-handle">@{item.ownerUsername}</span>}
+                        </button>
+                      )}
 
                       <div className="match-card-meta">
                         <span className="match-card-match-count">
@@ -557,9 +720,35 @@ export const InventoryPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
+                      onClick={() =>
+                        setCommentModalBook({
+                          title: item.bookTitle,
+                          author: item.bookAuthor,
+                          condition: item.bookCondition,
+                          imageUrl: item.bookImageUrl,
+                          description: item.bookDescription,
+                          publicationDescription: item.bookPublicationDescription,
+                          ownerLabel: item.isInternalStock
+                            ? 'IntercambiaLibros'
+                            : item.ownerProfileName || item.ownerName || 'Usuario',
+                          ownerLink:
+                            !item.isInternalStock && (item.ownerUsername || item.ownerUserId)
+                              ? `/perfil/${encodeURIComponent(item.ownerUsername || item.ownerUserId || '')}`
+                              : undefined,
+                          isOwnBook: false,
+                        })
+                      }
+                      className="match-card-comment-btn"
+                      title="Ver comentario / nota del libro"
+                      aria-label="Ver comentario del libro"
+                    >
+                      <i className="fa-regular fa-comment"></i>
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleDeleteLikedMatch(item.id, item.bookTitle)}
                       className="match-card-delete-btn"
-                      title="Eliminar de me interesan"
+                      title="Eliminar de guardados"
                     >
                       <i className="fa-solid fa-trash-can"></i>
                     </button>
@@ -591,9 +780,10 @@ export const InventoryPage: React.FC = () => {
       {/* CONTENIDO DE PESTAÑA: TENGO PARA INTERCAMBIAR */}
       {activeTab === 'offered' && (
         <div className="tab-offered-content">
-          <div className="add-book-bar">
+          <div className="profile-add-book-bar">
             <button
-              className="add-book-trigger-btn font-heading"
+              type="button"
+              className={`profile-add-book-pill font-heading ${showAddForm ? 'is-cancel' : ''}`}
               onClick={() => {
                 const nextState = !showAddForm;
                 setShowAddForm(nextState);
@@ -602,7 +792,17 @@ export const InventoryPage: React.FC = () => {
                 }
               }}
             >
-              {showAddForm ? 'Regresar' : '＋ Agregar un Libro'}
+              {showAddForm ? (
+                <>
+                  <i className="fa-solid fa-arrow-left"></i>
+                  <span>Regresar</span>
+                </>
+              ) : (
+                <>
+                  <i className="fa-solid fa-plus"></i>
+                  <span>¿Qué libro intercambias hoy?</span>
+                </>
+              )}
             </button>
           </div>
 
@@ -736,74 +936,91 @@ export const InventoryPage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div className="inventory-grid">
+            <div className="profile-books-grid">
               {offeredBooks.map((book) => {
                 const isDoubleCommitmentActive = !!book.isDoubleExchangeCommitment && !!book.doubleExchangeCommitmentUntil && new Date(book.doubleExchangeCommitmentUntil) > new Date();
                 const formattedUnlockDate = book.doubleExchangeCommitmentUntil ? new Date(book.doubleExchangeCommitmentUntil).toLocaleDateString('es-CL') : '';
 
-                let badgeLabel = 'En tu libreta';
-                let badgeIcon = 'fa-solid fa-book-bookmark';
-                let badgeClass = 'internal';
-
+                let statusChip: string | null = null;
+                let statusChipClass = '';
                 if (book.exchangeStatus === 'Exchanged') {
-                  badgeLabel = 'Intercambiado con éxito';
-                  badgeIcon = 'fa-solid fa-circle-check';
-                  badgeClass = 'badge-status-exchanged';
+                  statusChip = 'Intercambiado';
+                  statusChipClass = 'is-exchanged';
                 } else if (book.exchangeStatus === 'InExchange') {
-                  badgeLabel = 'En proceso de intercambio';
-                  badgeIcon = 'fa-solid fa-box-open';
-                  badgeClass = 'badge-status-inexchange';
+                  statusChip = 'En intercambio';
+                  statusChipClass = 'is-inexchange';
                 } else if (book.exchangeStatus === 'Reserved') {
-                  badgeLabel = 'Reservado por 4h';
-                  badgeIcon = 'fa-solid fa-clock';
-                  badgeClass = 'badge-status-reserved';
+                  statusChip = 'Reservado';
+                  statusChipClass = 'is-reserved';
                 } else if (isDoubleCommitmentActive || book.exchangeStatus === 'DoubleExchangeCommitment') {
-                  badgeLabel = 'Compromiso Doble (Solo P2P)';
-                  badgeIcon = 'fa-solid fa-repeat';
-                  badgeClass = 'badge-status-inexchange';
+                  statusChip = 'Compromiso 6m';
+                  statusChipClass = 'is-locked';
                 }
 
-                return (
-                  <div key={book.id} className="inventory-book-item-wrapper">
-                    <BookCard
-                      book={{
-                        id: book.id,
-                        title: book.title,
-                        author: book.author,
-                        condition: book.condition,
-                        description: book.description,
-                        publicationDescription: book.publicationDescription,
-                        imageUrl: book.imageUrl,
-                        stockBadgeLabel: badgeLabel,
-                        stockBadgeIcon: badgeIcon,
-                        stockBadgeClass: badgeClass,
-                        exchangeStatus: book.exchangeStatus,
-                      }}
-                      className="libreta-swipe-card"
-                      showInterestButton={false}
-                      showUndoButton={false}
-                    />
+                const openMyComment = () =>
+                  setCommentModalBook({
+                    title: book.title,
+                    author: book.author,
+                    condition: book.condition,
+                    imageUrl: book.imageUrl,
+                    description: book.description,
+                    publicationDescription: book.publicationDescription,
+                    ownerLabel: profileDisplayName,
+                    isOwnBook: true,
+                    bookRef: book,
+                  });
 
-                    {isDoubleCommitmentActive ? (
-                      <div
-                        className="inventory-double-commitment-badge"
-                        title={`Sujeto al compromiso de Intercambio Doble hasta el ${formattedUnlockDate}. No puede eliminarse de la libreta antes de transcurrir los 6 meses.`}
-                      >
-                        <i className="fa-solid fa-lock"></i>
-                        <span>Bloqueado por 6 meses (Hasta {formattedUnlockDate})</span>
-                      </div>
-                    ) : (
+                return (
+                  <article key={book.id} className="profile-book-tile">
+                    <div className="profile-book-cover-wrap" onClick={openMyComment}>
+                      {book.imageUrl ? (
+                        <img src={getFileUrl(book.imageUrl)} alt={book.title} className="profile-book-cover-img" />
+                      ) : (
+                        <div className="profile-book-cover-fallback">
+                          <i className="fa-solid fa-book"></i>
+                        </div>
+                      )}
+
+                      {statusChip && (
+                        <span className={`profile-book-status-chip ${statusChipClass}`} title={isDoubleCommitmentActive ? `Bloqueado hasta ${formattedUnlockDate}` : statusChip}>
+                          {isDoubleCommitmentActive && <i className="fa-solid fa-lock"></i>} {statusChip}
+                        </span>
+                      )}
+
                       <button
                         type="button"
-                        onClick={() => handleDeleteOfferedBook(book.id, book.title)}
-                        className="inventory-delete-book-btn"
-                        title="Eliminar este libro de tu libreta"
+                        className="profile-book-action-circle"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditBookModal(book);
+                        }}
+                        title="Editar o eliminar libro"
+                        aria-label={`Editar ${book.title}`}
                       >
-                        <i className="fa-solid fa-trash-can"></i>
-                        <span>Eliminar de mi libreta</span>
+                        <i className="fa-solid fa-pen"></i>
                       </button>
-                    )}
-                  </div>
+                    </div>
+
+                    <div className="profile-book-meta">
+                      <button type="button" className="profile-book-title-row" onClick={openMyComment}>
+                        <span className="profile-book-title">{book.title}</span>
+                        <i className="fa-solid fa-chevron-down profile-book-chevron" aria-hidden="true"></i>
+                      </button>
+
+                      <div className="profile-book-bottom-row">
+                        <span className="profile-book-condition-pill">{book.condition || 'Bueno'}</span>
+                        <button
+                          type="button"
+                          className={`profile-book-comment-btn ${book.publicationDescription ? 'has-note' : ''}`}
+                          onClick={openMyComment}
+                          title={book.publicationDescription ? 'Ver mi comentario de publicación' : 'Ver detalle / agregar comentario'}
+                          aria-label="Ver comentario del libro"
+                        >
+                          <i className="fa-regular fa-comment"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
                 );
               })}
             </div>
@@ -1123,6 +1340,221 @@ export const InventoryPage: React.FC = () => {
         cancelText="Volver"
         isDanger={true}
       />
+
+      {/* Modal de Comentario / Nota de Publicación (💬) */}
+      {commentModalBook &&
+        createPortal(
+          <div className="guest-limit-modal-overlay" onClick={() => setCommentModalBook(null)}>
+            <div className="guest-limit-modal-card profile-note-modal" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="guest-limit-close-btn"
+                onClick={() => setCommentModalBook(null)}
+                aria-label="Cerrar detalle"
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+
+              <div className="profile-note-modal-header">
+                {commentModalBook.imageUrl ? (
+                  <img src={getFileUrl(commentModalBook.imageUrl)} alt={commentModalBook.title} className="profile-note-cover" />
+                ) : (
+                  <div className="profile-note-cover profile-note-cover-fallback">
+                    <i className="fa-solid fa-book"></i>
+                  </div>
+                )}
+                <div className="profile-note-header-info">
+                  <h3>{commentModalBook.title}</h3>
+                  <p className="profile-note-author">{commentModalBook.author}</p>
+                  <span className="profile-book-condition-pill">{commentModalBook.condition}</span>
+                </div>
+              </div>
+
+              <div className="profile-note-section">
+                <span className="profile-note-section-label">
+                  <i className="fa-regular fa-comment"></i>{' '}
+                  {commentModalBook.isOwnBook
+                    ? 'Mi comentario de publicación'
+                    : `Comentario de ${commentModalBook.ownerLabel}`}
+                </span>
+                {commentModalBook.publicationDescription ? (
+                  <p className="profile-note-quote">"{commentModalBook.publicationDescription}"</p>
+                ) : (
+                  <p className="profile-note-empty">
+                    {commentModalBook.isOwnBook
+                      ? 'Aún no agregaste un comentario personal para esta publicación.'
+                      : 'Este libro no incluye un comentario adicional del lector.'}
+                  </p>
+                )}
+              </div>
+
+              {commentModalBook.description && (
+                <div className="profile-note-section">
+                  <span className="profile-note-section-label">Sinopsis / Descripción</span>
+                  <p className="profile-note-desc">{commentModalBook.description}</p>
+                </div>
+              )}
+
+              <div className="profile-note-modal-actions">
+                {commentModalBook.isOwnBook && commentModalBook.bookRef && (
+                  <button
+                    type="button"
+                    className="flechazos-like-cta"
+                    onClick={() => {
+                      const target = commentModalBook.bookRef!;
+                      setCommentModalBook(null);
+                      openEditBookModal(target);
+                    }}
+                  >
+                    <i className="fa-solid fa-pen"></i>
+                    <span>Editar libro o comentario</span>
+                  </button>
+                )}
+
+                {!commentModalBook.isOwnBook && commentModalBook.ownerLink && (
+                  <button
+                    type="button"
+                    className="flechazos-secondary-btn"
+                    onClick={() => {
+                      const link = commentModalBook.ownerLink!;
+                      setCommentModalBook(null);
+                      navigate(link);
+                    }}
+                  >
+                    <i className="fa-solid fa-user"></i>
+                    <span>Visitar perfil de {commentModalBook.ownerLabel}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Modal de Edición y Eliminación de Libro (✏️) */}
+      {editingBook &&
+        createPortal(
+          <div className="guest-limit-modal-overlay" onClick={() => !savingEdit && setEditingBook(null)}>
+            <div className="guest-limit-modal-card profile-edit-book-modal" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                className="guest-limit-close-btn"
+                onClick={() => !savingEdit && setEditingBook(null)}
+                aria-label="Cerrar edición"
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+
+              <h3 className="profile-edit-modal-title">
+                <i className="fa-solid fa-pen-to-square"></i> Editar libro
+              </h3>
+
+              <form onSubmit={handleSaveBookEdit} className="profile-edit-book-form">
+                <div className="form-group">
+                  <label htmlFor="edit-book-title">Título</label>
+                  <input
+                    id="edit-book-title"
+                    type="text"
+                    value={editTitle}
+                    onChange={(e) => setEditTitle(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="edit-book-author">Autor</label>
+                  <input
+                    id="edit-book-author"
+                    type="text"
+                    value={editAuthor}
+                    onChange={(e) => setEditAuthor(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="edit-book-condition">Estado físico</label>
+                  <select
+                    id="edit-book-condition"
+                    value={editCondition}
+                    onChange={(e) => setEditCondition(e.target.value)}
+                  >
+                    <option value="Como nuevo">Como nuevo</option>
+                    <option value="Excelente">Excelente</option>
+                    <option value="Muy bueno">Muy bueno</option>
+                    <option value="Bueno">Bueno</option>
+                    <option value="Aceptable">Aceptable</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="edit-book-desc">Sinopsis / Descripción</label>
+                  <textarea
+                    id="edit-book-desc"
+                    rows={3}
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="edit-book-pub-desc">
+                    Mi comentario de publicación ({editPubDescription.length}/2200)
+                  </label>
+                  <textarea
+                    id="edit-book-pub-desc"
+                    rows={3}
+                    maxLength={2200}
+                    placeholder="Ej: Dejo a disposición para intercambiar un libro que me ayudó a reflexionar..."
+                    value={editPubDescription}
+                    onChange={(e) => setEditPubDescription(e.target.value)}
+                  />
+                </div>
+
+                <div className="profile-edit-modal-actions">
+                  <button type="submit" className="flechazos-like-cta" disabled={savingEdit}>
+                    {savingEdit ? (
+                      <>
+                        <i className="fa-solid fa-spinner fa-spin"></i>
+                        <span>Guardando...</span>
+                      </>
+                    ) : (
+                      <>
+                        <i className="fa-solid fa-check"></i>
+                        <span>Guardar cambios</span>
+                      </>
+                    )}
+                  </button>
+
+                  {!(
+                    editingBook.isDoubleExchangeCommitment &&
+                    editingBook.doubleExchangeCommitmentUntil &&
+                    new Date(editingBook.doubleExchangeCommitmentUntil).getTime() > Date.now()
+                  ) ? (
+                    <button
+                      type="button"
+                      className="profile-delete-book-outline-btn"
+                      onClick={() => handleDeleteOfferedBook(editingBook.id, editingBook.title)}
+                      disabled={savingEdit}
+                    >
+                      <i className="fa-solid fa-trash-can"></i>
+                      <span>Eliminar de mi libreta</span>
+                    </button>
+                  ) : (
+                    <div className="inventory-double-commitment-badge">
+                      <i className="fa-solid fa-lock"></i>
+                      <span>
+                        Bloqueado por compromiso doble hasta el{' '}
+                        {new Date(editingBook.doubleExchangeCommitmentUntil!).toLocaleDateString('es-CL')}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

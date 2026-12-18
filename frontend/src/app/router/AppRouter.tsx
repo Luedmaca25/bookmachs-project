@@ -8,6 +8,7 @@ import { CatalogPage } from '../../features/discovery/CatalogPage';
 import { InventoryPage } from '../../features/inventory/InventoryPage';
 import { TransactionsPage } from '../../features/transactions/TransactionsPage';
 import { SocialPage } from '../../features/social/SocialPage';
+import { PublicProfilePage } from '../../features/social/PublicProfilePage';
 import { AuthenticationPage } from '../../features/authentication/AuthenticationPage';
 import { ResetPasswordPage } from '../../features/authentication/ResetPasswordPage';
 import { AdminSettingsPage } from '../../features/admin/AdminSettingsPage';
@@ -50,6 +51,7 @@ export const AppRouter: React.FC = () => {
           <Route index element={<SwipePage />} />
           <Route path="flechazos" element={<FlechazosPage />} />
           <Route path="lluvia-de-libros" element={<BookRainGamePage />} />
+          <Route path="perfil/:identifier" element={<PublicProfilePage />} />
           
           <Route path="catalogo" element={
             <ProtectedRoute>

@@ -21945,6 +21945,715 @@ body.swipe-page-active .app-footer {
   }
 }
 
+/* ==========================================================================
+   VISTA DE PERFIL SOCIAL: "MI FEED" (/libreta) Y "VISITANDO UN FEED" (/perfil/:id)
+   Referencia: evidencias/17-12-2026/vista-perfil.jpeg
+   ========================================================================== */
+
+.profile-feed-header {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 0.5rem 0 1rem;
+}
+
+.profile-feed-identity {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.profile-avatar-circle {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: #0f9d58;
+  color: #ffffff;
+  font-size: 2.15rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: 0 6px 16px rgba(15, 157, 88, 0.22);
+}
+
+.profile-avatar-circle img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-identity-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.profile-display-name {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--text-primary, #1a2621);
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-handle {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-secondary, #6b7280);
+}
+
+.profile-bio {
+  margin: 0.15rem 0 0.2rem;
+  font-size: 0.9rem;
+  color: var(--text-primary, #1a2621);
+  line-height: 1.35;
+}
+
+.profile-stats-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+  color: var(--text-primary, #1a2621);
+  margin-top: 0.15rem;
+}
+
+.profile-stats-row strong {
+  font-weight: 800;
+}
+
+.profile-stats-dot {
+  color: var(--text-secondary, #6b7280);
+}
+
+.profile-edit-pill-btn {
+  align-self: center;
+  min-width: 190px;
+  padding: 0.55rem 1.4rem;
+  border-radius: 999px;
+  border: 1.5px solid #0f9d58;
+  background: #ffffff;
+  color: #0b5c3d;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.profile-edit-pill-btn:hover {
+  background: #ecfdf5;
+  transform: translateY(-1px);
+}
+
+/* Afinidad y botones de acción en "Visitando un feed" */
+.profile-affinity-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.86rem;
+  color: #0f9d58;
+  font-weight: 600;
+  text-align: center;
+}
+
+.profile-visit-actions {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 0.65rem;
+  width: 100%;
+}
+
+.profile-follow-btn {
+  padding: 0.62rem 1rem;
+  border-radius: 999px;
+  border: 1.5px solid #0f9d58;
+  background: #0f9d58;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.profile-follow-btn:hover:not(:disabled) {
+  background: #0b7a44;
+}
+
+.profile-follow-btn.is-following {
+  background: #ecfdf5;
+  color: #0b5c3d;
+}
+
+.profile-propose-btn {
+  padding: 0.62rem 1rem;
+  border-radius: 999px;
+  border: 1.5px solid #0f9d58;
+  background: #ffffff;
+  color: #0b5c3d;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.profile-propose-btn:hover {
+  background: #ecfdf5;
+}
+
+/* Barra de 4 pestañas subrayadas */
+.profile-tabs-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  border-bottom: 1.5px solid var(--border-color, #e1e8e4);
+  margin-bottom: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.profile-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.profile-tabs-bar-centered {
+  justify-content: center;
+}
+
+.profile-tab-item {
+  position: relative;
+  flex: 1 0 auto;
+  padding: 0.65rem 0.6rem;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary, #6b7280);
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.18s ease;
+}
+
+.profile-tab-item:hover {
+  color: #0b5c3d;
+}
+
+.profile-tab-item.active {
+  color: #0f9d58;
+}
+
+.profile-tab-item.active::after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -1.5px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #0f9d58;
+}
+
+.profile-tab-count {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  background: #f0f4f2;
+  color: var(--text-secondary, #4a5d55);
+}
+
+.profile-tab-item.active .profile-tab-count {
+  background: #ecfdf5;
+  color: #0b5c3d;
+}
+
+.profile-tab-crown {
+  font-size: 0.75rem;
+  color: #eab308;
+}
+
+/* Botón pill "+ ¿Qué libro intercambias hoy?" */
+.profile-add-book-bar {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 1rem;
+}
+
+.profile-add-book-pill {
+  padding: 0.6rem 1.2rem;
+  border-radius: 999px;
+  border: none;
+  background: #0f9d58;
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(15, 157, 88, 0.24);
+  transition: background 0.18s ease, transform 0.15s ease;
+}
+
+.profile-add-book-pill:hover {
+  background: #0b7a44;
+  transform: translateY(-1px);
+}
+
+.profile-add-book-pill.is-cancel {
+  background: #f0f4f2;
+  color: var(--text-primary, #1a2621);
+  box-shadow: none;
+}
+
+/* Grilla de 2 columnas estilo vista-perfil.jpeg */
+.profile-books-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 0.85rem;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .profile-books-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+}
+
+.profile-book-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  min-width: 0;
+}
+
+.profile-book-cover-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #f0f4f2;
+  border: 1px solid var(--border-color, #e1e8e4);
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.profile-book-cover-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.profile-book-cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0f9d58;
+  font-size: 2rem;
+}
+
+.profile-book-action-circle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--text-primary, #1a2621);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.profile-book-action-circle:hover {
+  background: #0f9d58;
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
+.profile-book-heart-btn.is-liked {
+  background: #0f9d58;
+  color: #ffffff;
+}
+
+.profile-book-status-chip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.94);
+  color: #0b5c3d;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+
+.profile-book-status-chip.is-inexchange,
+.profile-book-status-chip.is-reserved {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.profile-book-status-chip.is-exchanged {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.profile-book-status-chip.is-locked {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.profile-book-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.profile-book-title-row {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-book-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-primary, #1a2621);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-book-chevron {
+  font-size: 0.72rem;
+  color: var(--text-secondary, #6b7280);
+  flex-shrink: 0;
+}
+
+.profile-book-bottom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.profile-book-condition-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: #e6f4ec;
+  color: #0b5c3d;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.profile-book-comment-btn {
+  border: none;
+  background: transparent;
+  color: #0f9d58;
+  font-size: 1.05rem;
+  padding: 0.15rem 0.25rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.profile-book-comment-btn:hover {
+  color: #0b5c3d;
+  transform: scale(1.1);
+}
+
+/* Enlaces de dueño y botón comentario en Guardados y BookCard */
+.match-card-owner-link,
+.book-card-owner-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  margin-top: 2px;
+  margin-bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--text-secondary, #4a5d55);
+  cursor: pointer;
+  text-align: left;
+}
+
+.match-card-owner-link:hover,
+.book-card-owner-link:hover {
+  color: #0b5c3d;
+  text-decoration: underline;
+}
+
+.match-card-owner-handle,
+.book-card-owner-handle {
+  color: #0f9d58;
+  font-weight: 700;
+}
+
+.match-card-comment-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #bbf7d0;
+  background: #ecfdf5;
+  color: #0f9d58;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.98rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.match-card-comment-btn:hover {
+  background: #0f9d58;
+  color: #ffffff;
+}
+
+/* Modales de Comentario (💬) y Edición de Libro (✏️) */
+.profile-note-modal,
+.profile-edit-book-modal {
+  max-width: 480px !important;
+  width: 92% !important;
+  max-height: 86dvh !important;
+  overflow-y: auto !important;
+  padding: 1.75rem 1.45rem 1.5rem !important;
+  background: #ffffff !important;
+  text-align: left !important;
+}
+
+.profile-note-modal-header {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.profile-note-cover {
+  width: 64px;
+  height: 86px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--border-color, #e1e8e4);
+}
+
+.profile-note-cover-fallback {
+  background: #ecfdf5;
+  color: #0f9d58;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+}
+
+.profile-note-header-info h3 {
+  margin: 0 0 0.2rem;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--text-primary, #1a2621);
+}
+
+.profile-note-author {
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary, #4a5d55);
+}
+
+.profile-note-section {
+  margin-bottom: 1rem;
+}
+
+.profile-note-section-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0b5c3d;
+  margin-bottom: 0.35rem;
+}
+
+.profile-note-quote {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: #f4faf6;
+  border-left: 3px solid #0f9d58;
+  color: var(--text-primary, #1a2621);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.profile-note-empty {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary, #6b7280);
+  font-style: italic;
+}
+
+.profile-note-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-secondary, #4a5d55);
+  line-height: 1.5;
+}
+
+.profile-note-modal-actions,
+.profile-edit-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.profile-edit-modal-title {
+  margin: 0 0 1rem;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--text-primary, #1a2621);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.profile-edit-modal-title i {
+  color: #0f9d58;
+}
+
+.profile-edit-book-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.profile-edit-book-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.profile-edit-book-form label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary, #1a2621);
+}
+
+.profile-edit-book-form input,
+.profile-edit-book-form select,
+.profile-edit-book-form textarea {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-color, #d5e0da);
+  background: #ffffff;
+  color: var(--text-primary, #1a2621);
+  font-size: 0.9rem;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.profile-edit-book-form input:focus,
+.profile-edit-book-form select:focus,
+.profile-edit-book-form textarea:focus {
+  outline: none;
+  border-color: #0f9d58;
+}
+
+.profile-delete-book-outline-btn {
+  width: 100%;
+  padding: 0.68rem 1rem;
+  border-radius: 999px;
+  border: 1.5px solid #fecaca;
+  background: #fff1f2;
+  color: #dc2626;
+  font-size: 0.88rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+.profile-delete-book-outline-btn:hover:not(:disabled) {
+  background: #fee2e2;
+}
+
+@media (max-width: 420px) {
+  .profile-avatar-circle {
+    width: 66px;
+    height: 66px;
+    font-size: 1.85rem;
+  }
+
+  .profile-display-name {
+    font-size: 1.28rem;
+  }
+
+  .profile-stats-row {
+    font-size: 0.8rem;
+  }
+
+  .profile-tab-item {
+    font-size: 0.82rem;
+    padding: 0.6rem 0.45rem;
+  }
+}
+
 
 
 

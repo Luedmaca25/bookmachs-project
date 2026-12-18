@@ -77,6 +77,237 @@ public class UsersController : ControllerBase
         return Ok(new { ok = true, lastAccessAt = now });
     }
 
+    [HttpGet("profile/me")]
+    public async Task<ActionResult<ProfileStatsDto>> GetMyProfileStats(CancellationToken cancellationToken)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!Guid.TryParse(userIdClaim, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var booksCount = await _dbContext.Books
+            .AsNoTracking()
+            .CountAsync(b => b.OwnerId == userId, cancellationToken);
+
+        var completedExchangesCount = await _dbContext.MatchTransactions
+            .AsNoTracking()
+            .CountAsync(
+                t => (t.RequesterUserId == userId || t.OwnerUserId == userId) &&
+                     (t.LogisticsStatus == "Delivered" || t.LogisticsStatus == "Completed" || t.PaymentStatus == "Captured"),
+                cancellationToken);
+
+        var followersCount = await _dbContext.UserFollows
+            .AsNoTracking()
+            .CountAsync(f => f.FollowingId == userId, cancellationToken);
+
+        return Ok(new ProfileStatsDto
+        {
+            BooksCount = booksCount,
+            CompletedExchangesCount = completedExchangesCount,
+            FollowersCount = followersCount
+        });
+    }
+
+    [AllowAnonymous]
+    [HttpGet("profile/{identifier}")]
+    public async Task<ActionResult<PublicProfileDto>> GetPublicProfile(string identifier, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            return BadRequest(new { message = "Identificador de perfil inválido." });
+        }
+
+        var cleanIdentifier = identifier.Trim().TrimStart('@');
+        User? targetUser = null;
+
+        if (Guid.TryParse(cleanIdentifier, out var parsedId))
+        {
+            targetUser = await _dbContext.Users
+                .Include(u => u.Preferences)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == parsedId && !u.IsBlocked, cancellationToken);
+        }
+
+        if (targetUser == null)
+        {
+            var lowered = cleanIdentifier.ToLower();
+            targetUser = await _dbContext.Users
+                .Include(u => u.Preferences)
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    u => !u.IsBlocked &&
+                         ((u.Username != null && u.Username.ToLower() == lowered) ||
+                          (u.ProfileName != null && u.ProfileName.ToLower() == lowered)),
+                    cancellationToken);
+        }
+
+        if (targetUser == null)
+        {
+            return NotFound(new { message = "Perfil de usuario no encontrado." });
+        }
+
+        Guid? viewerId = null;
+        var viewerClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (Guid.TryParse(viewerClaim, out var vId))
+        {
+            viewerId = vId;
+        }
+
+        var now = DateTime.UtcNow;
+        var userBooks = await _dbContext.Books
+            .AsNoTracking()
+            .Where(b => b.OwnerId == targetUser.Id)
+            .OrderByDescending(b => b.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var availableBooks = userBooks
+            .Where(b => b.IsAvailable && (!b.IsReserved || b.ReservedUntil < now))
+            .Select(b => new BookDto
+            {
+                Id = b.Id,
+                Title = b.Title,
+                Author = b.Author,
+                Description = b.Description,
+                PublicationDescription = b.PublicationDescription,
+                Condition = b.Condition,
+                Category = b.Category,
+                ImageUrl = Services.BookService.FormatImageUrl(b.ImageUrl),
+                BaseValue = b.BaseValue,
+                IsInternalStock = false,
+                IsAvailable = b.IsAvailable,
+                OwnerId = b.OwnerId,
+                OwnerProfileName = targetUser.ProfileName ?? targetUser.Name,
+                OwnerUsername = targetUser.Username,
+                ExchangeStatus = "Available",
+                CreatedAt = b.CreatedAt
+            })
+            .ToList();
+
+        var completedExchangesCount = await _dbContext.MatchTransactions
+            .AsNoTracking()
+            .CountAsync(
+                t => (t.RequesterUserId == targetUser.Id || t.OwnerUserId == targetUser.Id) &&
+                     (t.LogisticsStatus == "Delivered" || t.LogisticsStatus == "Completed" || t.PaymentStatus == "Captured"),
+                cancellationToken);
+
+        var followersCount = await _dbContext.UserFollows
+            .AsNoTracking()
+            .CountAsync(f => f.FollowingId == targetUser.Id, cancellationToken);
+
+        bool isFollowing = false;
+        string? affinityLabel = null;
+        var sharedPreferences = new List<string>();
+
+        if (viewerId.HasValue && viewerId.Value != targetUser.Id)
+        {
+            isFollowing = await _dbContext.UserFollows
+                .AsNoTracking()
+                .AnyAsync(f => f.FollowerId == viewerId.Value && f.FollowingId == targetUser.Id, cancellationToken);
+
+            var viewerPrefs = await _dbContext.UserPreferences
+                .AsNoTracking()
+                .Where(p => p.UserId == viewerId.Value && !string.IsNullOrEmpty(p.PreferenceTag))
+                .Select(p => p.PreferenceTag)
+                .ToListAsync(cancellationToken);
+
+            var targetPrefs = targetUser.Preferences
+                .Select(p => p.PreferenceTag)
+                .Where(t => !string.IsNullOrEmpty(t))
+                .ToList();
+
+            var viewerSet = new HashSet<string>(viewerPrefs, StringComparer.OrdinalIgnoreCase);
+            sharedPreferences = targetPrefs.Where(t => viewerSet.Contains(t)).Distinct(StringComparer.OrdinalIgnoreCase).Take(3).ToList();
+
+            if (sharedPreferences.Count >= 2)
+            {
+                affinityLabel = "Afinidad alta";
+            }
+            else if (sharedPreferences.Count == 1)
+            {
+                affinityLabel = "Afinidad media";
+            }
+        }
+
+        return Ok(new PublicProfileDto
+        {
+            UserId = targetUser.Id,
+            ProfileName = string.IsNullOrWhiteSpace(targetUser.ProfileName) ? targetUser.Name : targetUser.ProfileName,
+            Username = targetUser.Username,
+            Bio = targetUser.Bio,
+            ProfileImageUrl = targetUser.ProfileImageUrl,
+            BooksCount = userBooks.Count,
+            CompletedExchangesCount = completedExchangesCount,
+            FollowersCount = followersCount,
+            IsFollowing = isFollowing,
+            IsOwnProfile = viewerId.HasValue && viewerId.Value == targetUser.Id,
+            AffinityLabel = affinityLabel,
+            SharedPreferences = sharedPreferences,
+            AvailableBooks = availableBooks
+        });
+    }
+
+    [HttpPost("{targetUserId}/follow")]
+    public async Task<IActionResult> FollowUser(Guid targetUserId, CancellationToken cancellationToken)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!Guid.TryParse(userIdClaim, out var viewerId))
+        {
+            return Unauthorized();
+        }
+
+        if (viewerId == targetUserId)
+        {
+            return BadRequest(new { message = "No puedes seguirte a ti mismo." });
+        }
+
+        var targetExists = await _dbContext.Users.AnyAsync(u => u.Id == targetUserId && !u.IsBlocked, cancellationToken);
+        if (!targetExists)
+        {
+            return NotFound(new { message = "Usuario no encontrado." });
+        }
+
+        var alreadyFollowing = await _dbContext.UserFollows
+            .AnyAsync(f => f.FollowerId == viewerId && f.FollowingId == targetUserId, cancellationToken);
+
+        if (!alreadyFollowing)
+        {
+            await _dbContext.UserFollows.AddAsync(new UserFollow
+            {
+                Id = Guid.NewGuid(),
+                FollowerId = viewerId,
+                FollowingId = targetUserId,
+                CreatedAt = DateTime.UtcNow
+            }, cancellationToken);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var followersCount = await _dbContext.UserFollows.CountAsync(f => f.FollowingId == targetUserId, cancellationToken);
+        return Ok(new { isFollowing = true, followersCount });
+    }
+
+    [HttpDelete("{targetUserId}/follow")]
+    public async Task<IActionResult> UnfollowUser(Guid targetUserId, CancellationToken cancellationToken)
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!Guid.TryParse(userIdClaim, out var viewerId))
+        {
+            return Unauthorized();
+        }
+
+        var existing = await _dbContext.UserFollows
+            .FirstOrDefaultAsync(f => f.FollowerId == viewerId && f.FollowingId == targetUserId, cancellationToken);
+
+        if (existing != null)
+        {
+            _dbContext.UserFollows.Remove(existing);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var followersCount = await _dbContext.UserFollows.CountAsync(f => f.FollowingId == targetUserId, cancellationToken);
+        return Ok(new { isFollowing = false, followersCount });
+    }
+
     [HttpGet("admin-list")]
     [Authorize(Roles = "Admin")]
     public async Task<ActionResult<IEnumerable<AdminUserDetailDto>>> GetUsersForAdmin(CancellationToken cancellationToken)

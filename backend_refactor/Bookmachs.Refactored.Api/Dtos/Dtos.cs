@@ -325,8 +325,12 @@ public class MatchTransactionDto
     public string BookAuthor { get; set; } = string.Empty;
     public string BookImageUrl { get; set; } = string.Empty;
     public string BookCondition { get; set; } = string.Empty;
+    public string? BookDescription { get; set; }
+    public string? BookPublicationDescription { get; set; }
     public Guid? OwnerUserId { get; set; }
     public string OwnerName { get; set; } = string.Empty;
+    public string? OwnerProfileName { get; set; }
+    public string? OwnerUsername { get; set; }
     public decimal FeeAmount { get; set; }
     public string PaymentStatus { get; set; } = "Pending";
     public string LogisticsStatus { get; set; } = "Pending";
@@ -433,4 +437,39 @@ public class MatchPassResultDto
     public DateTime? MatchPassExpiresAt { get; set; }
     public System.Collections.Generic.List<MatchPassItemDto> Items { get; set; } = new();
 }
+
+public class ProfileStatsDto
+{
+    public int BooksCount { get; set; }
+    public int CompletedExchangesCount { get; set; }
+    public int FollowersCount { get; set; }
+}
+
+public class PublicProfileDto
+{
+    public Guid UserId { get; set; }
+    public string ProfileName { get; set; } = string.Empty;
+    public string? Username { get; set; }
+    public string? Bio { get; set; }
+    public string? ProfileImageUrl { get; set; }
+    public int BooksCount { get; set; }
+    public int CompletedExchangesCount { get; set; }
+    public int FollowersCount { get; set; }
+    public bool IsFollowing { get; set; }
+    public bool IsOwnProfile { get; set; }
+    public string? AffinityLabel { get; set; }
+    public List<string> SharedPreferences { get; set; } = new();
+    public List<BookDto> AvailableBooks { get; set; } = new();
+}
+
+public class UpdateBookRequest
+{
+    public string Title { get; set; } = string.Empty;
+    public string Author { get; set; } = string.Empty;
+    public string Condition { get; set; } = string.Empty;
+    public string? Category { get; set; }
+    public string? Description { get; set; }
+    public string? PublicationDescription { get; set; }
+}
+
 

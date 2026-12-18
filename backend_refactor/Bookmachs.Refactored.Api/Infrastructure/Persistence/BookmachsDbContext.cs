@@ -21,6 +21,7 @@ public class BookmachsDbContext : DbContext
     public DbSet<TimelineEvent> TimelineEvents { get; set; } = null!;
     public DbSet<UserAddonPurchase> UserAddonPurchases { get; set; } = null!;
     public DbSet<UserSession> UserSessions { get; set; } = null!;
+    public DbSet<UserFollow> UserFollows { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -240,6 +241,24 @@ public class BookmachsDbContext : DbContext
                 .WithMany(u => u.Sessions)
                 .HasForeignKey(s => s.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // --- Configuración de UserFollow ---
+        modelBuilder.Entity<UserFollow>(entity =>
+        {
+            entity.HasKey(f => f.Id);
+            entity.HasIndex(f => new { f.FollowerId, f.FollowingId }).IsUnique();
+            entity.HasIndex(f => f.FollowingId);
+
+            entity.HasOne(f => f.Follower)
+                .WithMany()
+                .HasForeignKey(f => f.FollowerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(f => f.Following)
+                .WithMany()
+                .HasForeignKey(f => f.FollowingId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
