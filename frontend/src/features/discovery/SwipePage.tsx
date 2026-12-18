@@ -81,6 +81,56 @@ export const SwipePage: React.FC = () => {
   // Control de Modal de Zoom / Inspección de Portada
   const [isZoomOpen, setIsZoomOpen] = useState(false);
 
+  // Control de sonido al hacer match (muteado por defecto)
+  const [isSoundEnabled, setIsSoundEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('bookmachs_match_sound_enabled') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const matchAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    const audio = new Audio('/sound/timbre.mp3');
+    audio.preload = 'auto';
+    matchAudioRef.current = audio;
+    return () => {
+      audio.pause();
+      matchAudioRef.current = null;
+    };
+  }, []);
+
+  const handleToggleSound = () => {
+    setIsSoundEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('bookmachs_match_sound_enabled', String(next));
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+      if (next && matchAudioRef.current) {
+        matchAudioRef.current.load();
+      }
+      return next;
+    });
+  };
+
+  const playMatchSound = () => {
+    if (!isSoundEnabled || !matchAudioRef.current) return;
+    try {
+      matchAudioRef.current.currentTime = 0;
+      const playPromise = matchAudioRef.current.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          // Ignorar bloqueo de autoplay si ocurriera
+        });
+      }
+    } catch {
+      // Silencioso
+    }
+  };
+
   // Determinar si las recomendaciones se están cargando o sincronizando
   const isRecommendationsLoading = loading || isFetching || (!!queryBooks && queryBooks.length > 0 && booksList.length === 0);
 
@@ -571,7 +621,8 @@ export const SwipePage: React.FC = () => {
       }
 
       if (isMatch) {
-        // Mostrar animación del sello ¡Match! al confirmar antes de deslizar la tarjeta
+        // Mostrar animación del sello ¡Match! y reproducir timbre si el sonido está activo
+        playMatchSound();
         setMatchAnimationBookId(swipedBook.id);
         setTimeout(() => {
           setSwipeDirection('right');
@@ -623,6 +674,7 @@ export const SwipePage: React.FC = () => {
 
     // 2. Si es like / match, mostrar animación de celebración ¡Match! antes del deslizamiento
     if (isMatch) {
+      playMatchSound();
       setMatchAnimationBookId(swipedBook.id);
       setTimeout(() => {
         setSwipeDirection('right');
@@ -824,6 +876,9 @@ export const SwipePage: React.FC = () => {
               onOpenZoom={() => setIsZoomOpen(true)}
               onOpenFlechazos={() => navigate('/flechazos')}
               onOpenBookRain={() => navigate('/lluvia-de-libros')}
+              showSoundControl={true}
+              isSoundEnabled={isSoundEnabled}
+              onToggleSound={handleToggleSound}
               showSpotlightControl={true}
               allowCollapseInfo={true}
               isPremium={!!user?.isPremium}

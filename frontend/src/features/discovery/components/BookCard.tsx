@@ -41,6 +41,9 @@ interface BookCardProps {
   onOpenZoom?: () => void;
   onOpenFlechazos?: () => void;
   onOpenBookRain?: () => void;
+  showSoundControl?: boolean;
+  isSoundEnabled?: boolean;
+  onToggleSound?: () => void;
   showSpotlightControl?: boolean;
   allowCollapseInfo?: boolean;
   isPremium?: boolean;
@@ -72,6 +75,9 @@ export const BookCard: React.FC<BookCardProps> = ({
   onOpenZoom,
   onOpenFlechazos,
   onOpenBookRain,
+  showSoundControl = false,
+  isSoundEnabled = false,
+  onToggleSound,
   showSpotlightControl = false,
   allowCollapseInfo = false,
   isPremium = false,
@@ -337,6 +343,25 @@ export const BookCard: React.FC<BookCardProps> = ({
             <rect x="6" y="10.5" width="4" height="5" rx="0.8" />
             <rect x="14" y="10.5" width="4" height="5" rx="0.8" />
           </svg>
+        </button>
+      )}
+
+      {/* Botón circular flotante en el lado izquierdo para activar/desactivar sonido de match */}
+      {showSoundControl && onToggleSound && (
+        <button
+          type="button"
+          className={`sound-toggle-btn ${isSoundEnabled ? 'is-enabled' : 'is-muted'}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleSound();
+          }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          title={isSoundEnabled ? 'Silenciar sonido de match' : 'Activar sonido de match'}
+          aria-label={isSoundEnabled ? 'Silenciar sonido de match' : 'Activar sonido de match'}
+          aria-pressed={isSoundEnabled}
+        >
+          <i className={`fa-solid ${isSoundEnabled ? 'fa-volume-high' : 'fa-volume-xmark'}`} aria-hidden="true"></i>
         </button>
       )}
 
