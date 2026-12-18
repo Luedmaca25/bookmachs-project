@@ -3930,7 +3930,7 @@ body.swipe-page-active .app-footer {
 
 .inventory-form-card p {
   color: var(--text-secondary);
-  margin-bottom: 2rem;
+  margin-bottom: 16px;
 }
 
 .inventory-form {

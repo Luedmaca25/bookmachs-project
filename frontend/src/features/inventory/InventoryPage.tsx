@@ -613,6 +613,10 @@ export const InventoryPage: React.FC = () => {
                 Intercambialibros es una red exclusiva de intercambio. Recuerda que no asignas ningún precio en dinero a tu libro.
               </p>
 
+              <p className="inventory-form-desc">
+                <strong>Sólo libros originales en buen estado (se excluyen revistas)</strong>
+              </p>
+
               <form onSubmit={handleFormSubmit} className="inventory-form">
                 <div className="form-two-columns">
                   <div className="form-column">
